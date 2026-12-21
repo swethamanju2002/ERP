@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>My validation tests</h1><p class="text-muted">Results appear here after your trainer publishes them.</p></div></div>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3"><div class="card stat-card tone-primary"><div class="label">Tests completed</div><div class="value">{{ summary.count }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card tone-success"><div class="label">Average</div><div class="value">{% if summary.avg is not None %}{{ summary.avg }}%{% else %}-{% endif %}</div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card tone-info"><div class="label">Best</div><div class="value">{% if summary.best is not None %}{{ summary.best }}%{% else %}-{% endif %}</div></div></div>
+  <div class="col-6 col-md-3"><div class="card stat-card tone-warning"><div class="label">Awaiting results</div><div class="value">{{ summary.pending }}</div></div></div>
+</div>
+{% if trend|length > 1 %}<div class="card mb-3"><div class="card-head"><h2>Performance trend</h2></div><div class="card-body-e2e">
+  <div class="d-flex align-items-end gap-2" style="height:120px">{% for t in trend %}<div class="text-center flex-fill" title="{{ t.label }}: {{ t.pct }}%"><div class="bg-primary rounded-top" style="height:{{ t.pct }}px;min-height:2px"></div><div class="small text-muted">{{ t.label }}</div></div>{% endfor %}</div></div></div>{% endif %}
+<div class="card table-card">{% if scores %}<div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Test</th><th>Date</th><th>Trainer</th><th class="text-end">Marks</th><th>Feedback</th></tr></thead><tbody>
+{% for s in scores %}<tr><td>{{ s.test.title }}</td><td>{{ s.test.test_date|date:"d M Y" }}</td><td>{{ s.test.trainer }}</td>
+  <td class="text-end">{% if s.status == 'GRADED' %}<b>{{ s.marks|floatformat:"-2" }}</b> / {{ s.test.total_marks|floatformat:"-2" }} <span class="text-muted">({{ s.percent }}%)</span>{% else %}Absent{% endif %}</td><td class="small">{{ s.feedback|default:"-" }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<div class="empty-state"><i class="bi bi-clipboard-check"></i>No published result yet.</div>{% endif %}</div>
+{% endblock %}

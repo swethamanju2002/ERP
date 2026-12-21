@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>{{ r.get_kind_display }} request</h1><p class="text-muted">{{ r.student.full_name }} · raised {{ r.created_at|date:"d M Y h:i A" }}</p></div>
+  <div class="actions">{{ r.status|badge:r.get_status_display }}{% if can_cancel %}<form method="post" action="{% url 'learning:leave_cancel' r.pk %}" data-confirm="Cancel this request?">{% csrf_token %}<button class="btn btn-outline-danger" type="submit">Cancel request</button></form>{% endif %}</div></div>
+<div class="card"><div class="card-body-e2e"><dl class="row mb-0">
+  <dt class="col-sm-3">When</dt><dd class="col-sm-9">{{ r.summary }}</dd><dt class="col-sm-3">Reason</dt><dd class="col-sm-9">{{ r.reason|linebreaksbr }}</dd>
+  <dt class="col-sm-3">Assigned trainer</dt><dd class="col-sm-9">{{ r.trainer|default:"Trainers Lead" }}</dd>
+  {% if r.proof %}<dt class="col-sm-3">Proof</dt><dd class="col-sm-9"><a href="{% url 'learning:leave_file' r.pk %}" target="_blank" rel="noopener"><i class="bi bi-paperclip"></i> View proof</a></dd>{% endif %}
+  {% if r.decided_by %}<dt class="col-sm-3">Decision</dt><dd class="col-sm-9">{{ r.get_status_display }} by {{ r.decided_by }} · {{ r.decided_at|date:"d M Y h:i A" }}{% if r.remarks %}<div>Trainer remarks: "{{ r.remarks }}"</div>{% endif %}</dd>{% endif %}
+</dl><div class="small text-muted mt-2">Flow: Student → assigned trainer → approval / rejection. HR is notified and can monitor; HR approval is not required.</div></div></div>
+{% if can_decide %}<div class="card form-card mt-3"><div class="card-head"><h2>Your decision</h2></div><div class="card-body-e2e"><form method="post" action="{% url 'learning:leave_decide' r.pk %}">{% csrf_token %}
+  <textarea class="form-control mb-2" name="comment" rows="2" placeholder="Remarks for the student (required when rejecting)"></textarea>
+  <button class="btn btn-success" name="decision" value="APPROVE">Approve</button> <button class="btn btn-outline-danger" name="decision" value="REJECT">Reject</button></form></div></div>{% endif %}
+{% endblock %}

@@ -1,0 +1,4 @@
+{% load erp %}
+<div class="table-responsive"><table class="table mb-0 align-middle"><tbody>
+{% for i in items %}<tr><td><a href="{% url 'admissions:client_detail' i.client_id %}">{{ i.client.client_code }} {{ i.client.name }}</a><div class="small text-muted">#{{ i.number }} · due {{ i.due_date|date:"d M Y" }}</div></td><td class="text-end">{{ i.outstanding|inr }}</td><td>{{ i.status|badge:i.get_status_display }}</td></tr>
+{% empty %}<tr><td class="text-center text-muted py-4">{{ empty }}</td></tr>{% endfor %}</tbody></table></div>

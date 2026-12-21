@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ title }}</h1><p class="text-muted">{{ subtitle }}</p></div>
+  <div class="actions">{% if can_assign %}<a class="btn btn-primary" href="{% if tab == 'marketing' %}{% url 'marketing:task_new' %}{% else %}{% url 'taskboard:new' %}{% endif %}"><i class="bi bi-plus-circle"></i> Allocate task</a>{% endif %}</div>
+</div>
+{% if workload %}
+<div class="card table-card mb-3" data-aos="fade-up"><div class="card-head"><h2>Workload</h2></div>
+  <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Person</th><th>Open</th><th>Overdue</th><th>In review</th><th>Done</th><th></th></tr></thead><tbody>
+  {% for w in workload %}<tr><td>{{ w.user }}</td><td>{{ w.open }}</td><td>{% if w.overdue %}<span class="badge bg-danger">{{ w.overdue }}</span>{% else %}0{% endif %}</td><td>{{ w.review }}</td><td>{{ w.done }}</td><td><a href="?member={{ w.user.pk }}">Show tasks</a></td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% endif %}
+{% if filter_form %}
+<form method="get" class="card filter-bar"><div class="row g-2 align-items-end">
+  {% for f in filter_form %}<div class="col-6 col-md-3"><label class="form-label mb-1 small text-muted">{{ f.label }}</label>{{ f }}</div>{% endfor %}
+  <div class="col-auto d-flex gap-2"><button class="btn btn-primary" type="submit" data-no-loading><i class="bi bi-funnel"></i> Filter</button><a class="btn btn-outline-secondary" href="?">Reset</a></div>
+</div></form>
+{% endif %}
+<div class="card table-card" data-aos="fade-up">
+  {% if tasks %}
+  <div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Task</th><th>{% if show_person == 'by' %}Allocated by{% else %}Allocated to{% endif %}</th><th>Priority</th><th>Due</th><th>Status</th><th style="width:150px">Progress</th></tr></thead>
+    <tbody>{% for t in tasks %}<tr>
+      <td><a href="{% url 'taskboard:detail' t.pk %}">{{ t.title }}</a></td>
+      <td>{% if show_person == 'by' %}{{ t.assigned_by }}{% else %}{{ t.assigned_to }}{% endif %}</td>
+      <td>{{ t.get_priority_display }}</td>
+      <td>{% if t.due_date %}{{ t.due_date|date:"d M Y" }}{% if t.due_time %}, {{ t.due_time|time:"h:i A" }}{% endif %}{% if t.is_overdue %} <span class="badge bg-danger">overdue</span>{% endif %}{% else %}-{% endif %}</td>
+      <td><span class="badge bg-{% if t.status == 'DONE' %}success{% elif t.status == 'BLOCKED' %}danger{% elif t.status == 'SUBMITTED' %}warning text-dark{% elif t.status == 'IN_PROGRESS' %}info text-dark{% else %}secondary{% endif %}">{{ t.get_status_display }}</span></td>
+      <td><div class="task-progress {% if t.is_overdue %}overdue{% endif %}"><span style="width:{{ t.progress }}%"></span></div><div class="small text-muted">{{ t.progress }}%</div></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% include "partials/_pagination.html" %}
+  {% else %}<div class="empty-state"><i class="bi bi-inbox"></i>No tasks to show.</div>{% endif %}
+</div>
+{% endblock %}

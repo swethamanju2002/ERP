@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>{{ c.name }}</h1><p class="text-muted">{{ c.get_category_display }} · {{ c.get_campaign_type_display }} · {{ c.get_platform_display }} · {{ c.start_date|date:"d M" }} – {{ c.end_date|date:"d M Y" }}</p></div>
+  <div class="actions">{{ c.status|badge:c.get_status_display }}{% if c.status == 'IN_REVIEW' %} <span class="badge bg-light text-dark border">waiting for {{ c.awaiting_label }}</span>{% endif %}
+    {% if can_edit %}<a class="btn btn-outline-secondary" href="{% url 'marketing:campaign_edit' c.pk %}"><i class="bi bi-pencil"></i> Edit</a>{% endif %}
+    {% if can_submit %}<form method="post" action="{% url 'marketing:campaign_submit' c.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit"><i class="bi bi-send"></i> Submit for approval</button></form>{% endif %}</div></div>
+{% if c.revision_comments and c.status in 'REVISION,REJECTED,DRAFT' %}<div class="alert alert-warning"><b>Feedback:</b> {{ c.revision_comments }}</div>{% endif %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3"><div class="card p-3"><div class="text-muted small">Content</div><div class="fs-3 fw-bold">{{ perf.content }}</div><div class="small text-muted">{{ perf.published }} published</div></div></div>
+  <div class="col-6 col-md-3"><div class="card p-3"><div class="text-muted small">Leads</div><div class="fs-3 fw-bold">{{ perf.leads }}</div><div class="small text-muted">{{ perf.won }} won</div></div></div>
+  <div class="col-6 col-md-3"><div class="card p-3"><div class="text-muted small">Spend / Budget</div><div class="fs-3 fw-bold">{{ perf.spend|inr }}</div><div class="small text-muted">of {{ c.budget|inr }}{% if perf.budget_used is not None %} ({{ perf.budget_used }}%){% endif %}</div></div></div>
+  <div class="col-6 col-md-3"><div class="card p-3"><div class="text-muted small">Cost per lead / ROI</div><div class="fs-3 fw-bold">{% if perf.cpl %}{{ perf.cpl|inr }}{% else %}-{% endif %}</div><div class="small text-muted">Revenue {{ perf.revenue|inr }}{% if perf.roi is not None %} · ROI {{ perf.roi }}%{% endif %}</div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-7" data-aos="fade-up">
+    <div class="card mb-3"><div class="card-head"><h2>Objective &amp; results</h2></div><div class="card-body-e2e">
+      <p>{{ c.objective|linebreaksbr }}</p><dl class="row small mb-2"><dt class="col-4">Target audience</dt><dd class="col-8">{{ c.target_audience|default:"-" }}</dd><dt class="col-4">Expected results</dt><dd class="col-8">{{ c.expected_results|default:"-"|linebreaksbr }}</dd><dt class="col-4">Actual results</dt><dd class="col-8">{{ c.actual_results|default:"-"|linebreaksbr }}</dd>
+      <dt class="col-4">Team</dt><dd class="col-8">{% for u in team %}{{ u }}{% if not forloop.last %}, {% endif %}{% empty %}-{% endfor %}</dd></dl>
+      <form method="post" action="{% url 'marketing:campaign_results' c.pk %}" class="row g-2 align-items-end border-top pt-2">{% csrf_token %}<div class="col-md-3"><label class="form-label small">Spent so far (Rs.)</label>{{ results_form.spent }}</div><div class="col-md-7"><label class="form-label small">Actual results</label>{{ results_form.actual_results }}</div><div class="col-md-2"><button class="btn btn-outline-primary w-100" type="submit">Update</button></div></form>
+    </div></div>
+    <div class="card table-card mb-3"><div class="card-head"><h2>Content in this campaign</h2></div><div class="table-responsive"><table class="table mb-0"><tbody>{% for x in content %}<tr><td><a href="{% url 'marketing:content_detail' x.pk %}">{{ x.title }}</a></td><td class="small">{{ x.get_platform_display }}</td><td>{{ x.status|badge:x.get_status_display }}</td></tr>{% empty %}<tr><td class="text-muted text-center py-3">No content yet.</td></tr>{% endfor %}</tbody></table></div></div>
+    <div class="card table-card"><div class="card-head"><h2>Leads by source</h2></div><div class="table-responsive"><table class="table mb-0"><thead><tr><th>Source</th><th>Leads</th><th>Won</th></tr></thead><tbody>{% for s, n, w in sources %}<tr><td>{{ s }}</td><td>{{ n }}</td><td>{{ w }}</td></tr>{% empty %}<tr><td colspan="3" class="text-muted text-center py-3">No leads linked to this campaign.</td></tr>{% endfor %}</tbody></table></div></div>
+  </div>
+  <div class="col-lg-5" data-aos="fade-up">
+    <div class="card mb-3"><div class="card-head"><h2>Approval chain</h2></div><div class="card-body-e2e">{% if current_steps %}{% include "marketing/_steps.html" with steps=current_steps %}{% else %}<div class="text-muted small">Not submitted yet.</div>{% endif %}
+      {% if fully_approved %}<div class="alert alert-success small mb-0"><i class="bi bi-patch-check-fill"></i> Fully approved - it can start.</div>{% endif %}</div></div>
+    {% if my_step %}<div class="card form-card mb-3 border-warning"><div class="card-head"><h2>Your decision - {{ my_step.get_stage_display }}</h2></div><div class="card-body-e2e">{% url 'marketing:campaign_decide' c.pk my_step.pk as decide_url %}{% include "marketing/_decision.html" with decide_url=decide_url %}</div></div>{% endif %}
+    {% if can_run %}<div class="card"><div class="card-head"><h2>Campaign status</h2></div><div class="card-body-e2e d-flex flex-wrap gap-2">
+      {% if c.status == 'APPROVED' or c.status == 'PAUSED' %}<form method="post" action="{% url 'marketing:campaign_status' c.pk %}">{% csrf_token %}<input type="hidden" name="to" value="ACTIVE"><button class="btn btn-success btn-sm" type="submit">{% if c.status == 'PAUSED' %}Resume{% else %}Start campaign{% endif %}</button></form>{% endif %}
+      {% if c.status == 'ACTIVE' %}<form method="post" action="{% url 'marketing:campaign_status' c.pk %}">{% csrf_token %}<input type="hidden" name="to" value="PAUSED"><button class="btn btn-outline-warning btn-sm" type="submit">Pause</button></form>{% endif %}
+      {% if c.status == 'ACTIVE' or c.status == 'PAUSED' %}<form method="post" action="{% url 'marketing:campaign_status' c.pk %}">{% csrf_token %}<input type="hidden" name="to" value="COMPLETED"><button class="btn btn-outline-primary btn-sm" type="submit">Mark completed</button></form>{% endif %}
+      {% if c.status != 'COMPLETED' and c.status != 'CANCELLED' %}<form method="post" action="{% url 'marketing:campaign_status' c.pk %}" data-confirm="Cancel this campaign?">{% csrf_token %}<input type="hidden" name="to" value="CANCELLED"><button class="btn btn-outline-danger btn-sm" type="submit">Cancel campaign</button></form>{% endif %}
+      {% if c.status == 'DRAFT' or c.status == 'IN_REVIEW' or c.status == 'REVISION' or c.status == 'REJECTED' %}<div class="small text-muted">A campaign can start only after every approval, Manager and Founder included.</div>{% endif %}
+    </div></div>{% endif %}
+  </div>
+</div>
+{% endblock %}

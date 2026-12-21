@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Payroll - {{ month_label }}</h1><p class="text-muted">Pay = monthly gross × paid days ÷ days in month. Loss of pay = absent days + leave beyond the yearly paid allowance.</p></div>
+  <div class="actions">
+    <a class="btn btn-outline-secondary" href="?month={{ prev_month }}"><i class="bi bi-chevron-left"></i></a>
+    <a class="btn btn-outline-secondary" href="?month={{ next_month }}"><i class="bi bi-chevron-right"></i></a>
+    <a class="btn btn-outline-secondary" href="?month={{ month_value }}&export=csv"><i class="bi bi-download"></i> CSV</a>
+    {% if can_run and not future %}
+    <form method="post" action="{% url 'hr:payroll_generate' %}">{% csrf_token %}<input type="hidden" name="month" value="{{ month_value }}"><button class="btn btn-primary" type="submit"><i class="bi bi-calculator"></i> Calculate drafts</button></form>
+    {% if drafts %}<form method="post" action="{% url 'hr:payroll_finalize' %}" data-confirm="Finalise {{ drafts }} payslip(s)? Employees will be notified and the figures lock.">{% csrf_token %}<input type="hidden" name="month" value="{{ month_value }}"><button class="btn btn-success" type="submit"><i class="bi bi-lock"></i> Finalise {{ drafts }}</button></form>{% endif %}
+    {% endif %}
+  </div>
+</div>
+{% if missing %}<div class="alert alert-warning">{{ missing }} active employee(s) have no salary structure and are left out. <a href="{% url 'hr:salary_list' %}">Set salaries</a>.</div>{% endif %}
+<div class="card table-card" data-aos="fade-up">
+  {% if slips %}
+  <div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Employee</th><th>Paid / days</th><th>LOP</th><th class="text-end">Earned gross</th><th class="text-end">Incentive</th><th class="text-end">Deductions</th><th class="text-end">Net pay</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for p in slips %}<tr>
+      <td>{{ p.user }}</td><td>{{ p.paid_days|floatformat:"-1" }} / {{ p.days_in_month }}</td><td>{{ p.lop_days|floatformat:"-1" }}</td>
+      <td class="text-end">{{ p.gross|inr }}</td><td class="text-end">{% if p.incentive %}{{ p.incentive|inr }}{% else %}-{% endif %}</td><td class="text-end">{{ p.total_deductions|inr }}</td><td class="text-end"><b>{{ p.net|inr }}</b></td>
+      <td>{% if p.status == 'FINAL' %}<span class="badge bg-success">Final</span>{% else %}<span class="badge bg-secondary">Draft</span>{% endif %}</td>
+      <td><a href="{% url 'hr:payslip' p.pk %}">View</a></td></tr>{% endfor %}</tbody>
+  </table></div>
+  <div class="totals-bar"><div><span>Total gross</span><b>{{ total_gross|inr }}</b></div><div><span>Total net</span><b>{{ total_net|inr }}</b></div></div>
+  {% else %}<div class="empty-state"><i class="bi bi-inbox"></i>No payslips for this month yet.{% if can_run %} Press "Calculate drafts".{% endif %}</div>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Founder Dashboard <small class="text-muted fs-6">IT Training</small></h1><p class="text-muted">Period: <b>{{ period.0|date:"d M Y" }}</b> to <b>{{ period.1|date:"d M Y" }}</b>. Only <b>verified</b> money is counted as income. Net cash movement = verified inflow − paid outflow (not accounting profit).</p></div>
+  <div class="actions"><a class="btn btn-primary" href="{% url 'admissions:founder_center' %}"><i class="bi bi-patch-check"></i> Approval Center</a><a class="btn btn-outline-secondary" href="{% url 'reports:index' %}"><i class="bi bi-download"></i> Reports</a></div>
+</div>
+<form method="get" class="card filter-bar">
+  <div class="row g-2 align-items-end">
+    {% for f in filter_form %}<div class="col-6 col-md-3"><label class="small text-muted mb-1">{{ f.label }}</label>{{ f }}</div>{% endfor %}
+    <div class="col-auto d-flex gap-2"><button class="btn btn-primary" type="submit" data-no-loading>Apply</button><a class="btn btn-outline-secondary" href="?">This month</a></div>
+  </div>
+</form>
+
+{% if pending_extra.payments or pending_extra.expenses or pending_extra.refunds or pending_extra.corrections %}
+<div class="warn-banner mb-3"><i class="bi bi-bell"></i> Waiting for you:
+  {% if pending_extra.payments %}<a href="{% url 'finance:payment_queue' %}">{{ pending_extra.payments }} payment(s) to verify</a> · {% endif %}
+  {% if pending_extra.expenses %}<a href="{% url 'finance:expense_queue' %}">{{ pending_extra.expenses }} expense(s)</a> · {% endif %}
+  {% if pending_extra.refunds %}<a href="{% url 'finance:refund_list' %}">{{ pending_extra.refunds }} refund(s)</a> · {% endif %}
+  {% if pending_extra.corrections %}<a href="{% url 'admissions:founder_center' %}">{{ pending_extra.corrections }} invoice correction(s)</a>{% endif %}
+</div>{% endif %}
+
+{% include "partials/_cards.html" %}
+
+<div class="row g-3">
+  <div class="col-lg-8"><div class="card"><div class="card-head"><h2>Monthly income vs expenses</h2><small class="text-muted">Last 12 months</small></div><div class="card-body-e2e"><div class="chart-box"><canvas id="cIncomeExp"></canvas></div></div></div></div>
+  <div class="col-lg-4"><div class="card"><div class="card-head"><h2>Expense categories</h2></div><div class="card-body-e2e"><div class="chart-box"><canvas id="cCategory"></canvas></div></div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-head"><h2>Monthly net cash movement</h2></div><div class="card-body-e2e"><div class="chart-box sm"><canvas id="cNet"></canvas></div></div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-head"><h2>EMI collection trend</h2></div><div class="card-body-e2e"><div class="chart-box sm"><canvas id="cEmi"></canvas></div></div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-head"><h2>Course-wise revenue</h2></div><div class="card-body-e2e"><div class="chart-box sm"><canvas id="cCourse"></canvas></div></div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-head"><h2>BDE admissions &amp; collections</h2></div><div class="card-body-e2e"><div class="chart-box sm"><canvas id="cBde"></canvas></div></div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-head"><h2>EMI: paid vs outstanding</h2></div><div class="card-body-e2e"><div class="chart-box sm"><canvas id="cEmiSplit"></canvas></div></div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-head"><h2>Revenue target progress</h2><a href="{% url 'targets:list' %}">Manage targets</a></div><div class="card-body-e2e"><div class="chart-box sm"><canvas id="cTarget"></canvas></div></div></div></div>
+</div>
+
+<div class="card mt-3"><div class="card-head"><h2>Financial year summary</h2><small class="text-muted">{{ fy.label }}</small></div>
+  <div class="card-body-e2e row text-center">
+    <div class="col-md-4"><div class="text-muted small">Net collections</div><div class="fs-4 fw-bold">{{ fy.income|inr }}</div></div>
+    <div class="col-md-4"><div class="text-muted small">Paid expenses</div><div class="fs-4 fw-bold">{{ fy.expenses|inr }}</div></div>
+    <div class="col-md-4"><div class="text-muted small">Net cash movement</div><div class="fs-4 fw-bold">{{ fy.net|inr }}</div></div>
+  </div>
+</div>
+{{ charts|json_script:"chart-data" }}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var d = JSON.parse(document.getElementById("chart-data").textContent), C = window.E2E_COLORS;
+  var money = { callbacks: { label: function (c) { return " " + c.dataset.label + ": " + rupee(c.parsed.y !== undefined ? c.parsed.y : c.parsed); } } };
+  function empty(arr) { return !arr || !arr.length || arr.every(function (v) { return !v; }); }
+  e2eChart("cIncomeExp", { type: "bar", data: { labels: d.months, datasets: [{ label: "Verified income", data: d.income, backgroundColor: C.green }, { label: "Paid expenses", data: d.expenses, backgroundColor: C.red }] }, options: { plugins: { tooltip: money }, scales: { y: { beginAtZero: true } } } });
+  e2eChart("cNet", { type: "line", data: { labels: d.months, datasets: [{ label: "Net cash movement", data: d.net, borderColor: C.ink, backgroundColor: "rgba(59,70,88,.1)", fill: true, tension: .3 }] }, options: { plugins: { tooltip: money } } });
+  e2eChart("cEmi", { type: "line", data: { labels: d.months, datasets: [{ label: "EMI collected", data: d.emi, borderColor: C.green, backgroundColor: "rgba(27,158,90,.12)", fill: true, tension: .3 }] }, options: { plugins: { tooltip: money } } });
+  e2eChart("cCourse", { type: "bar", data: { labels: d.course_labels, datasets: [{ label: "Revenue", data: d.course_values, backgroundColor: C.palette }] }, options: { indexAxis: "y", plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return " " + rupee(c.parsed.x); } } } } } });
+  e2eChart("cBde", { type: "bar", data: { labels: d.bde_labels, datasets: [{ label: "Collections (Rs.)", data: d.bde_coll, backgroundColor: C.green, yAxisID: "y" }, { label: "Admissions", data: d.bde_adm, backgroundColor: C.red, yAxisID: "y1" }] }, options: { scales: { y: { beginAtZero: true, position: "left" }, y1: { beginAtZero: true, position: "right", grid: { drawOnChartArea: false }, ticks: { precision: 0 } } } } });
+  e2eChart("cCategory", { type: "doughnut", data: { labels: d.cat_labels, datasets: [{ data: d.cat_values, backgroundColor: C.palette }] }, options: { plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { label: function (c) { return " " + c.label + ": " + rupee(c.parsed); } } } } } });
+  e2eChart("cEmiSplit", { type: "doughnut", data: { labels: ["Paid (verified)", "Outstanding"], datasets: [{ data: d.emi_split, backgroundColor: [C.green, C.red] }] }, options: { plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { label: function (c) { return " " + c.label + ": " + rupee(c.parsed); } } } } } });
+  e2eChart("cTarget", { type: "bar", data: { labels: d.t_labels, datasets: [{ label: "Target", data: d.t_target, backgroundColor: "#cfd5df" }, { label: "Actual (verified)", data: d.t_actual, backgroundColor: C.green }] }, options: { plugins: { tooltip: money }, scales: { y: { beginAtZero: true } } } });
+})();
+</script>
+{% endblock %}

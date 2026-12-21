@@ -1,0 +1,32 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#14171d"><link rel="manifest" href="{% static 'pwa/manifest.json' %}"><link rel="apple-touch-icon" href="{% static 'pwa/icon-180.png' %}"><meta name="robots" content="noindex,nofollow">
+  <title>{% block title %}Sign in{% endblock %} · {{ org.org_name|default:"Errors2Experts ERP" }}</title>
+  <link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
+  <link href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}" rel="stylesheet">
+  <link href="{% static 'css/app.css' %}?v={{ asset_v }}" rel="stylesheet">
+</head>
+<body style="background:#fff">
+<div class="auth-wrap">
+  <section class="auth-hero">
+    <div><b style="font-size:1.2rem"><span style="color:#D02828">Errors</span><span class="brand-two" style="color:#F0C030">2</span><span style="color:#289830">Experts</span></b><div style="color:#8c95a6;font-size:.8rem">IT Training &amp; IT Services</div></div>
+    <div>
+      <h1>One place for <span>people, leads, learning &amp; finance.</span></h1>
+      <ul>
+        <li><i class="bi bi-check-circle-fill"></i>Attendance, leave approvals, tasks and payroll for every team</li>
+        <li><i class="bi bi-check-circle-fill"></i>Lead pipelines for IT Training and IT Services, with full timelines</li>
+        <li><i class="bi bi-check-circle-fill"></i>Batches, syllabus tracking and a student portal</li>
+        <li><i class="bi bi-check-circle-fill"></i>Verified-only income, immutable ledger &amp; audit trail</li>
+      </ul>
+      <div class="auth-chips"><span>Founder</span><span>Manager</span><span>HR</span><span>Tech &amp; Testing</span><span>BDE</span><span>Trainers</span><span>Students</span></div>
+    </div>
+    <small style="color:#6b7384">Internal system for authorised staff only. Activity is logged.</small>
+  </section>
+  <section class="auth-panel"><div class="auth-card">
+    <div class="auth-mobile-brand"><b><span style="color:#D02828">Errors</span><span class="brand-two" style="color:#F0C030">2</span><span style="color:#289830">Experts</span></b><small>IT Training &amp; IT Services · ERP</small></div>{% block body %}{% endblock %}</div></section>
+</div>
+<script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'js/app.js' %}?v={{ asset_v }}"></script>
+</body>
+</html>

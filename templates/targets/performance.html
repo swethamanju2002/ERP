@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>Sales Performance</h1><p class="text-muted">{{ period.0|date:"F Y" }} · verified collections only (net of reversals and refunds). “Claimed” is what BDEs reported - not income.</p></div></div>
+<div class="row g-3">
+  <div class="col-12"><div class="card"><div class="card-head"><h2>Verified collections: this month vs last month</h2></div><div class="card-body-e2e"><div class="chart-box sm"><canvas id="cPerf"></canvas></div></div></div></div>
+  {% if team_rows %}<div class="col-12"><div class="card"><div class="card-head"><h2>Teams</h2></div><div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Team</th><th class="text-end">Approved admissions</th><th class="text-end">Collected (month)</th><th class="text-end">Last month</th><th style="min-width:220px">Revenue target</th></tr></thead><tbody>
+    {% for t in team_rows %}<tr><td>{{ t.team }}</td><td class="text-end">{{ t.approved }}</td><td class="text-end">{{ t.collected|inr }}</td><td class="text-end">{{ t.prev|inr }}</td>
+      <td>{% if t.target %}<div class="progress"><div class="progress-bar {{ t.target.status|pct_class }}" style="width:{{ t.target.pct_bar }}%"></div></div><small class="text-muted">{{ t.target.pct }}% of {% tfmt t.target.target t.target.target.target_value %}</small>{% else %}<span class="text-muted">no target</span>{% endif %}</td></tr>
+    {% endfor %}</tbody></table></div></div></div>{% endif %}
+  <div class="col-12"><div class="card"><div class="card-head"><h2>Individual BDEs</h2></div><div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>BDE</th><th>Team</th><th class="text-end">Submitted</th><th class="text-end">Approved (month)</th><th class="text-end">Claimed</th><th class="text-end">Collected (month)</th><th style="min-width:220px">Personal target</th></tr></thead><tbody>
+    {% for r in rows %}<tr><td>{{ r.user }}</td><td>{{ r.team }}</td><td class="text-end">{{ r.submitted }}</td><td class="text-end">{{ r.approved }}</td><td class="text-end">{{ r.claimed|inr }}</td><td class="text-end">{{ r.collected|inr }}</td>
+      <td>{% if r.target %}<div class="progress"><div class="progress-bar {{ r.target.status|pct_class }}" style="width:{{ r.target.pct_bar }}%"></div></div><small class="text-muted">{{ r.target.pct }}% of {% tfmt r.target.target r.target.target.target_value %}</small>{% else %}<span class="text-muted">no target</span>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">No BDEs in your scope.</td></tr>{% endfor %}</tbody></table></div></div></div>
+</div>
+{{ chart|json_script:"perf-data" }}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () { var d = JSON.parse(document.getElementById("perf-data").textContent), C = window.E2E_COLORS;
+  e2eChart("cPerf", { type: "bar", data: { labels: d.labels, datasets: [{ label: "This month", data: d.collected, backgroundColor: C.green }, { label: "Last month", data: d.prev, backgroundColor: "#cfd5df" }] },
+    options: { plugins: { tooltip: { callbacks: { label: function (c) { return " " + c.dataset.label + ": " + rupee(c.parsed.y); } } } }, scales: { y: { beginAtZero: true } } } });
+})();
+</script>
+{% endblock %}

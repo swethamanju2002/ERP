@@ -1,0 +1,59 @@
+{% load erp %}
+<div class="card mb-4" data-aos="fade-up">
+  <div class="card-head">
+    <h2><i class="bi bi-calendar3"></i> {{ month_label }}</h2>
+    <div class="d-flex gap-2">
+      <a class="btn btn-sm btn-outline-secondary" href="?month={{ prev_month }}"><i class="bi bi-chevron-left"></i></a>
+      {% if not is_current_month %}<a class="btn btn-sm btn-outline-secondary" href="?">This month</a>{% endif %}
+      <a class="btn btn-sm btn-outline-secondary" href="?month={{ next_month }}"><i class="bi bi-chevron-right"></i></a>
+    </div>
+  </div>
+  <div class="card-body-e2e">
+    <div class="cal-grid mb-2">{% for w in weekdays %}<div class="cal-head">{{ w }}</div>{% endfor %}</div>
+    <div class="cal-grid">
+      {% for _ in blank_cells %}<div class="cal-cell blank"></div>{% endfor %}
+      {% for d in days %}
+      <div class="cal-cell {% if d.is_today %}today{% endif %} {% if d.code == 'WO' or d.code == 'HOL' %}is-off{% endif %}" title="{{ d.label }}{% if d.holiday %} - {{ d.holiday }}{% endif %}">
+        <span class="n">{{ d.date.day }}</span>
+        {{ d.code|pillcode }}
+        {% if d.holiday %}<span class="t">{{ d.holiday|truncatechars:14 }}</span>{% endif %}
+        {% if d.worked_seconds %}<span class="t">{{ d.worked_seconds|hm }}</span>{% endif %}
+        {% if d.late %}<span class="t text-danger">late {{ d.late_minutes }}m</span>{% endif %}
+        {% if d.permission %}<span class="t">perm {{ d.permission|floatformat:"-1" }}h</span>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="small text-muted mt-3 d-flex flex-wrap gap-2">
+      <span><span class="code-pill c-P">P</span> Present</span><span><span class="code-pill c-HD">HD</span> Half day</span><span><span class="code-pill c-SH">SH</span> Short hours</span>
+      <span><span class="code-pill c-A">A</span> Absent</span><span><span class="code-pill c-L">L</span> Casual leave</span><span><span class="code-pill c-SL">SL</span> Sick leave</span><span><span class="code-pill c-CL">CL</span> Comp. leave</span>
+      <span><span class="code-pill c-HL">HL</span> Half-day leave</span><span><span class="code-pill c-HOL">HOL</span> Holiday</span><span><span class="code-pill c-WO">WO</span> Week off</span><span><span class="code-pill c-WK">WK</span> Working now</span>
+    </div>
+  </div>
+</div>
+<div class="card table-card mb-4" data-aos="fade-up">
+  <div class="card-head"><h2>Day-by-day log</h2></div>
+  <div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Date</th><th>Status</th><th>First in</th><th>Last out</th><th>Sessions</th><th>Worked</th><th>Lunch</th><th>Notes</th></tr></thead>
+    <tbody>
+    {% for d in days %}{% if d.attendance or d.code and d.code != 'WO' %}
+      <tr>
+        <td>{{ d.date|date:"D, d M" }}</td>
+        <td>{{ d.code|pillcode }} <span class="small text-muted">{{ d.label }}{% if d.holiday %} · {{ d.holiday }}{% endif %}</span></td>
+        <td>{% if d.attendance.first_in %}{{ d.attendance.first_in|time:"h:i A" }}{% else %}-{% endif %}</td>
+        <td>{% if d.attendance.last_out %}{{ d.attendance.last_out|time:"h:i A" }}{% else %}-{% endif %}</td>
+        <td class="small">{% for x in d.attendance.sessions.all %}{% if x.kind == 'WORK' %}{{ x.check_in|time:"h:i A" }}–{% if x.check_out %}{{ x.check_out|time:"h:i A" }}{% else %}…{% endif %}{% if not forloop.last %}, {% endif %}{% endif %}{% empty %}-{% endfor %}</td>
+        <td>{% if d.worked_seconds %}{{ d.worked_seconds|hm }}{% else %}-{% endif %}</td>
+        <td class="small">{% if d.lunch_minutes %}{{ d.lunch_minutes }}m{% if d.lunch_auto %} <span class="text-muted">(auto)</span>{% endif %}{% if d.lunch_over %} <span class="text-danger">+{{ d.lunch_over }}</span>{% endif %}{% else %}-{% endif %}</td>
+        <td class="small">
+          {% if d.late %}<span class="badge bg-warning text-dark">Late {{ d.late_minutes }}m</span> {% endif %}
+          {% if d.auto_closed %}<span class="badge bg-secondary" title="Forgot to check out; closed at end of day">Auto-closed</span> {% endif %}
+          {% if d.worked_on_off_day %}<span class="badge bg-info text-dark">Worked on off-day</span> {% endif %}
+          {% if d.attendance.on_duty %}<span class="badge bg-info text-dark" title="{{ d.attendance.duty_note }}">On duty</span> {% endif %}
+          {% with first=d.attendance.sessions.all.0 %}{% if first.distance_m is not None %}<span class="text-muted" title="Distance from the office at check-in">{{ first.distance_m|floatformat:0 }} m</span> {% endif %}{% endwith %}
+          {% if d.attendance.is_manual %}<span class="badge bg-dark" title="{{ d.attendance.edit_reason }}">HR edited</span>{% endif %}
+        </td>
+      </tr>
+    {% endif %}{% endfor %}
+    </tbody>
+  </table></div>
+</div>

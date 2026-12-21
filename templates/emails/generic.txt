@@ -1,0 +1,12 @@
+{% autoescape off %}{{ org.org_name }}
+{{ heading }}
+{% for line in lines %}
+{{ line }}{% endfor %}
+{% if rows %}
+{% for k, v in rows %}{{ k }}: {{ v }}
+{% endfor %}{% endif %}{% if action_url %}
+{{ action_label|default:"Open" }}: {{ action_url }}{% endif %}
+
+--
+{{ org.org_name }} | {{ org.official_email }}{% if org.phone %} | {{ org.phone }}{% endif %}
+{% endautoescape %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>{{ m.title }}</h1><p class="text-muted">{{ m.get_meeting_type_display }} · {{ m.date|date:"l, d M Y" }} · {{ m.start_time|time:"h:i A" }} – {{ m.end_time|time:"h:i A" }}</p></div>
+  <div class="actions">{{ m.display_status|badge:m.display_status }}{% if can_manage and m.status != 'CANCELLED' %}<a class="btn btn-outline-primary" href="{% url 'meetings:edit' m.pk %}">Edit</a>{% endif %}</div></div>
+<div class="row g-3"><div class="col-lg-5"><div class="card"><div class="card-head"><h2>Details</h2></div><div class="card-body-e2e"><dl class="row mb-0">
+  <dt class="col-4">Organizer</dt><dd class="col-8">{{ m.organizer }}</dd><dt class="col-4">Team</dt><dd class="col-8">{{ m.team|default:"All teams" }}</dd>
+  <dt class="col-4">Link</dt><dd class="col-8">{% if m.link %}<a href="{{ m.link }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-camera-video"></i> Join meeting</a>{% else %}-{% endif %}</dd>
+  <dt class="col-4">Reminder</dt><dd class="col-8">{{ m.reminder_minutes }} min before</dd>
+  {% if m.status == 'CANCELLED' %}<dt class="col-4">Cancelled</dt><dd class="col-8">{{ m.cancel_reason|default:"-" }}</dd>{% endif %}</dl>
+  {% if m.description %}<hr><div class="small"><b>Agenda</b><br>{{ m.description|linebreaksbr }}</div>{% endif %}
+  {% if mine and m.status != 'CANCELLED' %}<hr><form method="post" action="{% url 'meetings:respond' m.pk %}" class="d-flex flex-wrap gap-2 align-items-center">{% csrf_token %}
+    <span class="small">Your response: <span class="badge bg-{% if mine.response == 'ACCEPTED' %}success{% elif mine.response == 'DECLINED' %}danger{% else %}secondary{% endif %}">{{ mine.get_response_display }}</span></span>
+    {% if mine.response == 'ACCEPTED' %}<button class="btn btn-sm btn-success" type="button" disabled><i class="bi bi-check-circle-fill"></i> Accepted</button>{% else %}<button class="btn btn-sm btn-outline-success" name="response" value="accept"><i class="bi bi-check-circle"></i> Accept</button>{% endif %}
+    {% if mine.response == 'DECLINED' %}<button class="btn btn-sm btn-danger" type="button" disabled><i class="bi bi-x-circle-fill"></i> Declined</button>{% else %}<button class="btn btn-sm btn-outline-danger" name="response" value="decline"><i class="bi bi-x-circle"></i> Decline</button>{% endif %}</form>{% endif %}
+  {% if can_manage and m.status != 'CANCELLED' %}<hr><form method="post" action="{% url 'meetings:cancel' m.pk %}" data-confirm="Cancel this meeting? Participants will be notified.">{% csrf_token %}<div class="input-group"><input class="form-control form-control-sm" name="reason" placeholder="Reason (optional)"><button class="btn btn-sm btn-outline-danger">Cancel meeting</button></div></form>{% endif %}
+</div></div></div>
+<div class="col-lg-7"><div class="card"><div class="card-head"><h2>Participants ({{ invites|length }})</h2></div><div class="card-body-e2e">
+  <form method="post" action="{% url 'meetings:attendance' m.pk %}">{% csrf_token %}
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Person</th><th>Response</th><th>Attendance</th></tr></thead><tbody>
+  {% for i in invites %}<tr><td>{{ i.user }}<div class="small text-muted">{{ i.user.get_role_display }}</div></td><td>{{ i.get_response_display }}</td>
+    <td>{% if can_manage and started and m.status != 'CANCELLED' %}<select class="form-select form-select-sm" name="att_{{ i.user_id }}"><option value="" {% if not i.attendance %}selected{% endif %}>Not marked</option><option value="PRESENT" {% if i.attendance == 'PRESENT' %}selected{% endif %}>Present</option><option value="ABSENT" {% if i.attendance == 'ABSENT' %}selected{% endif %}>Absent</option></select>{% else %}{{ i.get_attendance_display }}{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+  {% if can_manage and started and m.status != 'CANCELLED' %}<button class="btn btn-primary btn-sm mt-3" type="submit">Save attendance</button>{% elif can_manage and m.status != 'CANCELLED' %}<div class="small text-muted mt-2">Attendance can be recorded once the meeting starts.</div>{% endif %}
+  </form></div></div></div></div>
+{% endblock %}

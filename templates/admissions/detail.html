@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ adm.student.full_name }} <small class="text-muted fs-6">{{ adm.student.student_id }}</small></h1>
+    <p class="mb-0">{{ adm.status|badge:adm.get_status_display }} {{ adm.payment_status|badge:adm.get_payment_status_display }}
+      <span class="text-muted ms-2">{{ adm.course_name }}{% if adm.batch_name %} · {{ adm.batch_name }}{% endif %} · BDE {{ adm.bde }}</span></p></div>
+  <div class="actions">
+    {% if can_edit %}<a class="btn btn-primary" href="{% url 'admissions:edit' adm.pk %}"><i class="bi bi-pencil"></i> Edit / resubmit</a>{% endif %}
+    {% if can_report_payment %}<a class="btn btn-outline-primary" href="{% url 'finance:payment_report' adm.pk %}"><i class="bi bi-cash-coin"></i> Report payment</a>{% endif %}
+    {% if can_refund %}<a class="btn btn-outline-secondary" href="{% url 'finance:refund_create' adm.pk %}"><i class="bi bi-arrow-counterclockwise"></i> Request refund</a>{% endif %}
+  </div>
+</div>
+
+{% if last_comment and adm.status == "CORRECTION" or last_comment and adm.status == "REJECTED" %}
+<div class="{% if adm.status == 'REJECTED' %}danger-banner{% else %}warn-banner{% endif %} mb-3"><b>{{ last_comment.stage|title }} {{ last_comment.action|lower }}:</b> {{ last_comment.comment|default:"(no comment)" }} <span class="text-muted">- {{ last_comment.actor_label }}</span></div>{% endif %}
+{% if discount_over %}<div class="warn-banner mb-3"><i class="bi bi-exclamation-triangle"></i> Discount of <b>{{ adm.discount_percent }}%</b> exceeds the permitted {{ max_discount }}%.{% if adm.discount_authorized_by %} Authorized by {{ adm.discount_authorized_by }}.{% else %} Needs explicit Founder authorization.{% endif %}</div>{% endif %}
+{% for p, o in dup_refs %}<div class="danger-banner mb-3"><i class="bi bi-files"></i> Possible duplicate: reference <b>{{ p.reference }}</b> is also used on <a href="{% url 'admissions:detail' o.admission_id %}">{{ o.admission.student.student_id }}</a> ({{ o.get_status_display }}).</div>{% endfor %}
+{% if same_student %}<div class="warn-banner mb-3"><i class="bi bi-person-exclamation"></i> This student already has another live admission for the same course.</div>{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card mb-3" data-aos="fade-up"><div class="card-head"><h2>Admission &amp; fees</h2></div><div class="card-body-e2e"><div class="row">
+      <div class="col-md-6"><dl class="kv">
+        <dt>Email</dt><dd>{{ adm.student.email }}</dd><dt>Mobile</dt><dd>{{ adm.student.mobile }}{% if adm.student.alt_mobile %} / {{ adm.student.alt_mobile }}{% endif %}</dd>
+        <dt>Course</dt><dd>{{ adm.course_name }} <span class="text-muted">({{ adm.course_category|default:"-" }})</span></dd><dt>Admission date</dt><dd>{{ adm.admission_date|date:"d M Y" }}</dd>
+        <dt>Course dates</dt><dd>{{ adm.start_date|date:"d M Y"|default:"-" }} → {{ adm.end_date|date:"d M Y"|default:"-" }}</dd>
+        <dt>Manager reviewer</dt><dd>{{ adm.manager_reviewer|default:"-" }}</dd><dt>Founder approver</dt><dd>{{ adm.founder_approver|default:"-" }}</dd></dl></div>
+      <div class="col-md-6"><dl class="kv">
+        <dt>Original fee</dt><dd>{{ adm.original_fee|inr }}</dd><dt>Discount</dt><dd>{{ adm.discount_amount|inr }} ({{ adm.discount_percent }}%)</dd>
+        <dt>Final fee</dt><dd><b>{{ adm.final_fee|inr }}</b></dd>
+        <dt>Claimed by BDE</dt><dd>{{ adm.initial_amount|inr }} <span class="text-muted small">(not income yet)</span></dd>
+        <dt>Verified received</dt><dd class="text-success">{{ received|inr }}</dd>
+        <dt>Refunded</dt><dd>{{ refunded|inr }}</dd>
+        <dt>Balance (verified)</dt><dd class="text-danger">{{ balance|inr }}</dd>
+        <dt>EMI proposal</dt><dd>{% if adm.emi_applicable %}{{ adm.emi_installments }} {{ adm.get_emi_frequency_display|lower }} from {{ adm.emi_first_due|date:"d M Y" }} (≈ {{ claimed_balance|inr }} total){% else %}No{% endif %}</dd></dl></div>
+    </div>
+    {% if adm.notes %}<hr><div class="small text-muted">Internal notes</div><div style="white-space:pre-line">{{ adm.notes }}</div>{% endif %}</div></div>
+
+    <div class="card mb-3" data-aos="fade-up"><div class="card-head"><h2>Payments</h2><small class="text-muted">Only <b>Verified</b> counts as received</small></div>
+      <div class="table-responsive"><table class="table align-middle mb-0">
+        <thead><tr><th>Amount</th><th>Method / reference</th><th>Date</th><th>Status</th><th>Reported by</th><th>Verified by</th><th>Proof</th><th></th></tr></thead><tbody>
+        {% for p in payments %}<tr><td class="text-end">{{ p.amount|inr }}{% if p.installment %}<div class="small text-muted">EMI #{{ p.installment.number }}</div>{% elif p.is_initial %}<div class="small text-muted">Initial</div>{% endif %}</td>
+          <td>{{ p.get_method_display }}<div class="small text-muted">{{ p.reference|default:"-" }}</div></td><td>{{ p.paid_on|date:"d M Y" }}</td><td>{{ p.status|badge:p.get_status_display }}{% if p.verification_note %}<div class="small text-muted">{{ p.verification_note|truncatechars:60 }}</div>{% endif %}</td>
+          <td>{{ p.reported_by }}</td><td>{{ p.verified_by|default:"-" }}</td>
+          <td>{% if p.proof_id and privileged or p.proof_id and p.reported_by_id == user.id %}<a href="{% url 'core:document' p.proof_id %}" target="_blank" rel="noopener"><i class="bi bi-paperclip"></i> View</a>{% else %}-{% endif %}</td>
+          <td>{% if user.role == "FOUNDER" and p.status == "VERIFIED" %}<a class="small" href="{% url 'finance:payment_reverse' p.pk %}">Reverse</a>{% endif %}</td></tr>
+        {% empty %}<tr><td colspan="8" class="text-center text-muted py-4">No payments recorded.</td></tr>{% endfor %}</tbody></table></div></div>
+
+    {% if adm.payment_proof_id and privileged or adm.payment_proof_id and adm.bde_id == user.id %}
+    <div class="card mb-3" data-aos="fade-up"><div class="card-head"><h2>Payment evidence</h2><a href="{% url 'core:document' adm.payment_proof_id %}?download=1">Download</a></div>
+      <div class="card-body-e2e">{% if adm.payment_proof.content_type == "application/pdf" %}<a class="btn btn-outline-secondary" target="_blank" rel="noopener" href="{% url 'core:document' adm.payment_proof_id %}"><i class="bi bi-file-earmark-pdf"></i> Open PDF proof</a>
+        {% else %}<img class="proof-thumb" alt="Payment proof uploaded by the BDE" src="{% url 'core:document' adm.payment_proof_id %}">{% endif %}
+        <p class="field-help mt-2 mb-0">This is what the BDE uploaded. It is evidence only - confirm the money in the bank / cash book before verifying.</p></div></div>{% endif %}
+
+    {% if plan %}
+    <div class="card mb-3" data-aos="fade-up"><div class="card-head"><h2>EMI schedule</h2><a href="{% url 'emi:plan_detail' plan.pk %}">{{ plan.plan_code }} · {{ plan.get_status_display }}</a></div>
+      <div class="table-responsive"><table class="table mb-0"><thead><tr><th>#</th><th>Due</th><th class="text-end">Amount</th><th class="text-end">Paid</th><th>Status</th></tr></thead><tbody>
+      {% for i in plan.installments.all %}<tr><td>{{ i.number }}</td><td>{{ i.due_date|date:"d M Y" }}</td><td class="text-end">{{ i.amount_due|inr }}</td><td class="text-end">{{ i.amount_paid|inr }}</td><td>{{ i.status|badge:i.get_status_display }}</td></tr>{% endfor %}</tbody></table></div></div>{% endif %}
+
+    {% if invoices %}
+    <div class="card mb-3" data-aos="fade-up"><div class="card-head"><h2>Invoices &amp; receipts</h2></div>
+      <div class="table-responsive"><table class="table mb-0 align-middle"><tbody>{% for i in invoices %}<tr><td>{{ i.get_doc_type_display }}</td><td>{{ i.number|default:"Draft (auto-generated)" }}</td><td class="text-end">{{ i.total|inr }}</td><td>{{ i.status|badge:i.get_status_display }}</td>
+        <td class="text-end">{% if can_edit_invoice %}<a href="{% url 'invoices:detail' i.pk %}">Open</a>{% if i.status == "DRAFT" %} · <a href="{% url 'invoices:edit' i.pk %}">Edit</a>{% endif %}{% elif i.status == "ISSUED" %}<span class="text-muted">emailed</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div></div>{% endif %}
+  </div>
+
+  <div class="col-lg-4">
+    {% if can_manager %}
+    <div class="card mb-3 border-warning"><div class="card-head"><h2>Manager review</h2></div><div class="card-body-e2e">
+      <p class="small text-muted">Check the details and the payment evidence. Approving sends it to the Founder for final approval.</p>
+      <form method="post" action="{% url 'admissions:decide' adm.pk %}" data-confirm="Record this manager decision? It is added to the permanent approval history.">{% csrf_token %}
+        <label for="mc">Comment <span class="text-muted fw-normal">(required to reject / request correction)</span></label>
+        <textarea id="mc" name="comment" class="form-control mb-3" rows="3"></textarea>
+        <div class="d-grid gap-2"><button class="btn btn-success" name="decision" value="APPROVE"><i class="bi bi-check2-circle"></i> Approve → Founder</button>
+          <button class="btn btn-outline-warning" name="decision" value="CORRECTION"><i class="bi bi-arrow-return-left"></i> Request correction</button>
+          <button class="btn btn-outline-danger" name="decision" value="REJECT"><i class="bi bi-x-circle"></i> Reject</button></div></form></div></div>{% endif %}
+
+    {% if can_founder %}
+    <div class="card mb-3 border-success"><div class="card-head"><h2>Founder final approval</h2></div><div class="card-body-e2e">
+      <p class="small text-muted">Approving finalises the admission, creates the EMI schedule, <b>issues the invoice</b> and emails it to {{ adm.student.email }}. Review or edit the draft invoice first if needed.</p>
+      {% for i in invoices %}{% if i.status == "DRAFT" %}<p class="mb-2"><a class="btn btn-sm btn-outline-primary" href="{% url 'invoices:detail' i.pk %}"><i class="bi bi-file-earmark-text"></i> Review / edit draft invoice</a></p>{% endif %}{% endfor %}
+      <form method="post" action="{% url 'admissions:decide' adm.pk %}" data-confirm="Record your final decision? This cannot be undone without a correction workflow.">{% csrf_token %}
+        {% if discount_over %}<div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="discount_ok" id="dok"><label class="form-check-label" for="dok">I authorize this discount ({{ adm.discount_percent }}%, limit {{ max_discount }}%)</label></div>{% endif %}
+        {% if reported_initial %}<div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="confirm_received" id="cr"><label class="form-check-label" for="cr">I have confirmed that {{ adm.initial_amount|inr }} was actually received (cash book / bank / UPI statement). This verifies the payment and issues the receipt.</label></div>
+          <p class="field-help">Leave unticked if not yet confirmed - the payment then stays in the verification queue and is not counted as income.</p>{% endif %}
+        <label for="fc">Comment <span class="text-muted fw-normal">(required to reject / return)</span></label>
+        <textarea id="fc" name="comment" class="form-control mb-3" rows="3"></textarea>
+        <div class="d-grid gap-2"><button class="btn btn-success" name="decision" value="APPROVE"><i class="bi bi-patch-check"></i> Final approve</button>
+          <button class="btn btn-outline-warning" name="decision" value="CORRECTION"><i class="bi bi-arrow-return-left"></i> Return for correction</button>
+          <button class="btn btn-outline-danger" name="decision" value="REJECT"><i class="bi bi-x-circle"></i> Reject</button></div></form></div></div>{% endif %}
+
+    {% if can_cancel %}
+    <div class="card mb-3"><div class="card-body-e2e"><form method="post" action="{% url 'admissions:cancel' adm.pk %}" data-confirm="Cancel this admission? Pending payment claims and the draft invoice are discarded.">{% csrf_token %}
+      <label for="cr2">Cancel admission - reason</label><input id="cr2" name="reason" class="form-control mb-2" required><button class="btn btn-sm btn-outline-danger">Cancel admission</button></form></div></div>{% endif %}
+
+    <div class="card" data-aos="fade-up"><div class="card-head"><h2>Approval history</h2></div><div class="card-body-e2e">
+      <ul class="timeline mb-0">{% for h in history %}<li class="{% if h.action == 'REJECT' %}rej{% endif %}"><b>{{ h.stage|title }} · {{ h.action|title }}</b>{% if h.to_status %} <span class="text-muted">→ {{ h.to_status|status_label }}</span>{% endif %}
+        {% if h.comment %}<div>“{{ h.comment }}”</div>{% endif %}<small>{{ h.actor_label }} · {{ h.created_at|date:"d M Y h:i A" }}</small></li>
+      {% empty %}<li><small class="text-muted">No actions yet.</small></li>{% endfor %}</ul></div></div>
+
+    {% if changes %}<div class="card mt-3"><div class="card-head"><h2>Change log</h2></div><div class="card-body-e2e"><ul class="list-unstyled small mb-0">
+      {% for c in changes|slice:":10" %}<li class="mb-1"><b>{{ c.action }}</b> <span class="text-muted">{{ c.actor_label|default:"system" }} · {{ c.timestamp|date:"d M h:i A" }}</span></li>{% endfor %}</ul></div></div>{% endif %}
+  </div>
+</div>
+{% endblock %}

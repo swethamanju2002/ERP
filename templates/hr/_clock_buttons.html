@@ -1,0 +1,17 @@
+{# expects `s` = attendance state dict (core.context `att` or hr `state`); `big` = large buttons #}
+<div class="d-inline-flex gap-2 flex-wrap justify-content-center">
+{% if s.state == 'NONE' or s.state == 'OUT' %}
+  <form method="post" action="{% url 'hr:check_in' %}" class="d-inline" data-no-loading data-confirm-title="Check in now?" data-confirm="Your work clock starts now and your location is recorded." data-confirm-ok="Yes, check in" data-confirm-icon="box-arrow-in-right" data-confirm-tone="success" {% if s.work_mode != 'WFH' %}data-geo{% endif %}>{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="lat"><input type="hidden" name="lng"><input type="hidden" name="acc">
+    <button class="btn btn-success {% if big %}btn-lg{% else %}btn-sm{% endif %}" type="submit"><i class="bi bi-box-arrow-in-right"></i> {% if s.state == 'OUT' %}Check in again{% else %}Check in{% endif %}</button></form>
+{% else %}
+  {% if s.state == 'LUNCH' %}
+  <form method="post" action="{% url 'hr:lunch_end' %}" class="d-inline" data-no-loading data-confirm-title="End lunch break?" data-confirm="Your lunch timer stops and you go back to working." data-confirm-ok="Yes, end lunch" data-confirm-icon="play-circle" data-confirm-tone="success">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button class="btn btn-warning {% if big %}btn-lg{% else %}btn-sm{% endif %}" type="submit"><i class="bi bi-play-circle"></i> End lunch</button></form>
+  {% elif s.can_lunch %}
+  <form method="post" action="{% url 'hr:lunch_start' %}" class="d-inline" data-no-loading data-confirm-title="Start lunch break?" data-confirm="Your lunch timer starts immediately and cannot be undone." data-confirm-ok="Yes, start lunch" data-confirm-icon="cup-hot" data-confirm-tone="warning">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button class="btn btn-outline-warning {% if big %}btn-lg{% else %}btn-sm{% endif %}" type="submit"><i class="bi bi-cup-hot"></i> Lunch</button></form>
+  {% endif %}
+  <form method="post" action="{% url 'hr:check_out' %}" class="d-inline" data-no-loading data-confirm-title="Check out now?" data-confirm="Your work clock stops for today. You can check in again later if you need to." data-confirm-ok="Yes, check out" data-confirm-icon="box-arrow-right" data-confirm-tone="danger" {% if s.work_mode != 'WFH' %}data-geo{% endif %}>{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="lat"><input type="hidden" name="lng"><input type="hidden" name="acc">
+    <button class="btn btn-danger {% if big %}btn-lg{% else %}btn-sm{% endif %}" type="submit"><i class="bi bi-box-arrow-right"></i> Check out</button></form>
+{% endif %}
+</div>

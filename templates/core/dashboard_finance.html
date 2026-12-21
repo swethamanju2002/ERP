@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>Finance Dashboard <small class="text-muted fs-6">IT Training</small></h1><p class="text-muted">Verify actual receipts, record expense payments, follow up overdue EMI. You cannot approve your own transactions.</p></div></div>
+{% include "partials/_cards.html" %}
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card"><div class="card-head"><h2>Payments awaiting verification</h2><a href="{% url 'finance:payment_queue' %}">Open queue</a></div>
+    <div class="table-responsive"><table class="table mb-0"><tbody>
+      {% for p in to_verify %}<tr><td>{{ p.admission.student.student_id }} {{ p.admission.student.full_name }}</td><td class="text-end">{{ p.amount|inr }}</td><td>{{ p.get_method_display }} {{ p.reference }}</td></tr>
+      {% empty %}<tr><td class="text-center text-muted py-4">Nothing to verify.</td></tr>{% endfor %}</tbody></table></div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-head"><h2>Approved expenses to pay</h2><a href="{% url 'finance:expense_list' %}">Expenses</a></div>
+    <div class="table-responsive"><table class="table mb-0"><tbody>
+      {% for e in to_pay %}<tr><td><a href="{% url 'finance:expense_detail' e.pk %}">{{ e.expense_id }}</a> {{ e.description|truncatechars:40 }}</td><td class="text-end">{{ e.amount|inr }}</td></tr>
+      {% empty %}<tr><td class="text-center text-muted py-4">No approved unpaid expenses.</td></tr>{% endfor %}</tbody></table></div></div></div>
+  <div class="col-12"><div class="card"><div class="card-head"><h2>Overdue EMI</h2><a href="{% url 'emi:overdue' %}">All overdue</a></div>{% include "partials/_follow.html" with items=overdue %}</div></div>
+</div>
+{% endblock %}

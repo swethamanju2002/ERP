@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="hero-card mb-4" data-aos="fade-up">
+  <div><div class="hero-kicker">{{ today|date:"l, d F Y" }}</div>
+    <h1 class="hero-title">{% if see_all %}Training overview{% else %}Hello, {{ user.get_short_name|default:user.username }} 👋{% endif %}</h1>
+    <p class="hero-sub">{% if see_all %}All active batches and trainers at a glance.{% else %}Your batches, today's attendance and what to teach next.{% endif %}</p>
+    <div class="d-flex flex-wrap gap-2 mt-3">
+      <a class="btn btn-light" href="{% url 'learning:batch_list' %}"><i class="bi bi-collection"></i> Batches</a>
+      <a class="btn btn-outline-light" href="{% url 'learning:syllabus_courses' %}"><i class="bi bi-journal-text"></i> Syllabus</a>
+      <a class="btn btn-outline-light" href="{% url 'taskboard:mine' %}"><i class="bi bi-list-task"></i> My tasks</a>
+      {% if user.role == 'TRAINER_LEAD' or user.role == 'FOUNDER' or user.role == 'MANAGER' %}<a class="btn btn-outline-light" href="{% url 'learning:batch_create' %}"><i class="bi bi-plus-circle"></i> New batch</a>{% endif %}
+    </div></div>
+  <div class="hero-ring"><div class="ring" style="--p: {{ syl_avg }}"><span>{{ syl_avg }}%</span></div><div class="small mt-1">average syllabus covered</div></div>
+</div>
+{% if see_all and trainers %}
+<form method="get" class="mb-3 d-flex gap-2 align-items-center"><label class="small text-muted">Trainer</label><select class="form-select form-select-sm" style="width:auto" name="trainer" onchange="this.form.submit()"><option value="">All trainers</option>{% for t in trainers %}<option value="{{ t.pk }}" {% if wanted == t.pk|stringformat:"s" %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></form>
+{% endif %}
+{% include "partials/_r5_alerts.html" %}
+{% include "partials/_cards.html" %}
+<div class="row g-3">
+  <div class="col-xl-8">
+    <h2 class="mb-2">Active batches</h2>
+    <div class="row g-3">
+    {% for r in rows %}
+      <div class="col-md-6" data-aos="fade-up"><div class="card batch-card h-100">
+        <div class="card-body-e2e">
+          <div class="d-flex justify-content-between align-items-start"><div><h3 class="mb-0"><a href="{% url 'learning:batch_detail' r.batch.pk %}">{{ r.batch.name }}</a></h3><div class="small text-muted">{{ r.batch.course.name }}{% if see_all and r.batch.trainer %} · {{ r.batch.trainer }}{% endif %}</div></div>
+            <div class="ring ring-sm" style="--p: {{ r.syllabus.percent|floatformat:0 }}"><span>{{ r.syllabus.percent|floatformat:0 }}%</span></div></div>
+          <div class="d-flex flex-wrap gap-1 my-2">
+            <span class="badge bg-light text-dark border"><i class="bi bi-people"></i> {{ r.students }} students</span>
+            {% if r.batch.timing %}<span class="badge bg-light text-dark border"><i class="bi bi-clock"></i> {{ r.batch.timing }}</span>{% endif %}
+            <span class="badge bg-light text-dark border"><i class="bi bi-graph-up"></i> {% if r.attendance is not None %}{{ r.attendance }}% attendance{% else %}no attendance yet{% endif %}</span>
+            {% if r.pace %}<span class="badge {% if r.pace == 'behind' %}bg-danger{% elif r.pace == 'ahead' %}bg-success{% else %}bg-info text-dark{% endif %}">{{ r.pace|title }} of schedule{% if r.expected is not None %} (plan {{ r.expected }}%){% endif %}</span>{% endif %}
+          </div>
+          <div class="task-progress mb-1"><span style="width:{{ r.syllabus.percent }}%"></span></div>
+          <div class="small text-muted mb-2">{{ r.syllabus.done }} of {{ r.syllabus.total }} topics done{% if r.next_topic %} · <b>Next:</b> {{ r.next_topic.title|truncatechars:34 }}{% endif %}</div>
+          <div class="d-flex gap-2">
+            <a class="btn btn-sm {% if r.marked_today or not r.students %}btn-outline-secondary{% else %}btn-primary{% endif %}" href="{% url 'learning:batch_attendance' r.batch.pk %}"><i class="bi bi-check2-square"></i> {% if r.marked_today %}Attendance done{% else %}Take attendance{% endif %}</a>
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'learning:batch_detail' r.batch.pk %}">Syllabus &amp; notes</a>
+          </div>
+        </div></div></div>
+    {% empty %}<div class="col-12"><div class="card"><div class="empty-state"><i class="bi bi-collection"></i>No active batches yet.{% if not see_all %} Your Trainers Lead assigns batches to you.{% endif %}</div></div></div>{% endfor %}
+    </div>
+    {% if leaderboard %}
+    <div class="card table-card mt-4" data-aos="fade-up"><div class="card-head"><h2><i class="bi bi-trophy"></i> Trainers</h2></div>
+      <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Trainer</th><th>Batches</th><th>Students</th><th>Attendance</th><th>Syllabus</th><th>Behind plan</th></tr></thead><tbody>
+      {% for l in leaderboard %}<tr><td>{{ l.trainer|default:"Unassigned" }}</td><td>{{ l.batches }}</td><td>{{ l.students }}</td><td>{% if l.attendance is not None %}{{ l.attendance }}%{% else %}-{% endif %}</td>
+        <td style="width:170px"><div class="task-progress"><span style="width:{{ l.syllabus }}%"></span></div><div class="small text-muted">{{ l.syllabus }}%</div></td><td>{% if l.behind %}<span class="badge bg-danger">{{ l.behind }}</span>{% else %}0{% endif %}</td></tr>{% endfor %}
+      </tbody></table></div></div>
+    {% endif %}
+  </div>
+  <div class="col-xl-4">
+    <div class="card mb-3" data-aos="fade-up"><div class="card-head"><h2>Attendance - last 14 days</h2></div><div class="card-body-e2e">
+      <div class="trend">{% for d in trend %}<div class="trend-col" title="{{ d.date|date:'d M' }}: {% if d.pct is not None %}{{ d.pct }}%{% else %}no class{% endif %}"><div class="trend-bar"><span style="height:{{ d.pct|default:0 }}%"></span></div><small>{{ d.date|date:"d" }}</small></div>{% endfor %}</div></div></div>
+    <div class="card mb-3" data-aos="fade-up"><div class="card-head"><h2><i class="bi bi-exclamation-triangle text-danger"></i> Students at risk</h2></div>
+      <ul class="list-group list-group-flush">{% for a in at_risk %}<li class="list-group-item d-flex justify-content-between"><div>{{ a.student.full_name }}<div class="small text-muted">{{ a.batch.name }}</div></div><span class="badge bg-danger align-self-center">{{ a.percent }}%</span></li>
+      {% empty %}<li class="list-group-item text-muted">Nobody is below {{ 75 }}% attendance. 🎉</li>{% endfor %}</ul></div>
+    <div class="card" data-aos="fade-up"><div class="card-head"><h2>Recent class notes</h2></div>
+      <ul class="list-group list-group-flush">{% for g in logs %}<li class="list-group-item"><b>{{ g.title }}</b><div class="small text-muted">{{ g.batch.name }} · {{ g.date|date:"d M" }}</div>{% if g.homework %}<div class="small"><i class="bi bi-pencil"></i> {{ g.homework|truncatechars:70 }}</div>{% endif %}</li>
+      {% empty %}<li class="list-group-item text-muted">Add class notes from a batch page - students see them in their portal.</li>{% endfor %}</ul></div>
+  </div>
+</div>
+{% endblock %}

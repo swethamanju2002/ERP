@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>Notifications</h1><p class="text-muted">{{ unread }} unread. Reminders, approvals and updates addressed to you appear here (important ones are also emailed).</p></div>
+  <div class="actions"><form method="post" action="{% url 'core:notifications_read_all' %}">{% csrf_token %}<button class="btn btn-outline-secondary" type="submit"><i class="bi bi-check2-all"></i> Mark all as read</button></form></div></div>
+<form method="get" class="card filter-bar"><div class="row g-2 align-items-end">
+  <div class="col-6 col-md-3"><label class="form-label mb-1 small text-muted">Show</label><select class="form-select" name="show"><option value="all" {% if show == 'all' %}selected{% endif %}>All</option><option value="unread" {% if show == 'unread' %}selected{% endif %}>Unread only</option></select></div>
+  <div class="col-6 col-md-3"><label class="form-label mb-1 small text-muted">Type</label><select class="form-select" name="kind"><option value="">All types</option>{% for k in kinds %}<option value="{{ k }}" {% if k == kind %}selected{% endif %}>{{ k|title }}</option>{% endfor %}</select></div>
+  <div class="col-auto"><button class="btn btn-primary" type="submit" data-no-loading><i class="bi bi-funnel"></i> Filter</button></div></div></form>
+<div class="card" data-aos="fade-up">
+  {% if items %}<ul class="list-group list-group-flush">
+    {% for n in items %}<li class="list-group-item d-flex gap-3 align-items-start {% if not n.is_read %}notif-unread{% endif %}">
+      <span class="notif-icon"><i class="bi bi-{% if n.kind == 'TASK' %}list-task{% elif n.kind == 'LEAD' %}funnel{% elif n.kind == 'APPROVAL' %}patch-check{% elif n.kind == 'MARKETING' %}megaphone{% elif n.kind == 'HR' %}people{% else %}bell{% endif %}"></i></span>
+      <div class="flex-grow-1"><a class="fw-semibold text-decoration-none" href="{% url 'core:notification_open' n.pk %}">{{ n.title }}</a>{% if not n.is_read %} <span class="badge bg-danger">new</span>{% endif %}
+        {% if n.message %}<div class="small text-muted">{{ n.message }}</div>{% endif %}<div class="small text-muted">{{ n.created_at|date:"d M Y, h:i A" }} · {{ n.kind|title }}</div></div></li>{% endfor %}
+  </ul>{% include "partials/_pagination.html" %}
+  {% else %}<div class="empty-state"><i class="bi bi-bell-slash"></i>No notifications.</div>{% endif %}
+</div>
+{% endblock %}

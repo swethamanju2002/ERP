@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>Manager Dashboard <small class="text-muted fs-6">IT Training</small></h1><p class="text-muted">Review BDE submissions and the evidence, then approve, reject (reason required) or request correction. Approved items go to the Founder for final approval.</p></div>
+  <div class="actions"><a class="btn btn-primary" href="{% url 'admissions:manager_queue' %}"><i class="bi bi-inbox"></i> Approval queue</a></div></div>
+{% include "partials/_cards.html" %}
+<div class="row g-3">
+  <div class="col-12"><div class="card"><div class="card-head"><h2>Pending my review</h2><a href="{% url 'admissions:manager_queue' %}">Open queue</a></div>
+    {% include "partials/_adm_mini.html" with items=pending empty="No admissions are waiting for review." %}</div></div>
+  <div class="col-lg-7"><div class="card"><div class="card-head"><h2>BDE &amp; team summary</h2></div>{% include "partials/_bde_rows.html" %}</div></div>
+  <div class="col-lg-5"><div class="card"><div class="card-head"><h2>Targets (current period)</h2><a href="{% url 'targets:list' %}">All</a></div><div class="card-body-e2e">{% include "partials/_target_progress.html" %}</div></div></div>
+  <div class="col-12"><div class="card"><div class="card-head"><h2>Recently submitted</h2></div>{% include "partials/_adm_mini.html" with items=recent empty="No submissions yet." %}</div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>Monthly Financial Report</h1><p class="text-muted">{{ start|date:"d M Y" }} – {{ end|date:"d M Y" }}. Cash basis, from the immutable ledger. Net cash movement is not accounting profit.</p></div>
+  <div class="actions"><form method="get" class="d-flex gap-2"><input type="month" class="form-control" name="month" value="{{ month }}"><button class="btn btn-outline-secondary" data-no-loading>Show</button></form></div></div>
+<div class="row g-3">
+  <div class="col-lg-5"><div class="card"><div class="card-head"><h2>Summary</h2></div><div class="card-body-e2e"><dl class="kv" style="grid-template-columns:1fr auto">
+    {% for k, v in summary %}<dt>{{ k }}</dt><dd class="text-end">{{ v }}</dd>{% endfor %}</dl></div></div></div>
+  <div class="col-lg-7">
+    <div class="card mb-3"><div class="card-head"><h2>Downloads for {{ month }}</h2></div><div class="card-body-e2e">
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <a class="btn btn-outline-secondary" href="{% url 'reports:report' 'monthly_income' %}?start={{ start|date:'Y-m-d' }}&end={{ end|date:'Y-m-d' }}&format=xlsx"><i class="bi bi-file-earmark-excel"></i> Income (Excel)</a>
+        <a class="btn btn-outline-secondary" href="{% url 'reports:report' 'monthly_expense' %}?start={{ start|date:'Y-m-d' }}&end={{ end|date:'Y-m-d' }}&format=xlsx"><i class="bi bi-file-earmark-excel"></i> Expenses (Excel)</a>
+        <a class="btn btn-outline-secondary" href="{% url 'reports:report' 'cash_movement' %}?start={{ start|date:'Y-m-d' }}&end={{ end|date:'Y-m-d' }}&format=pdf"><i class="bi bi-file-earmark-pdf"></i> Cash movement (PDF)</a></div>
+      <h3>Stored monthly archive</h3>
+      {% for a in archives %}<div class="d-flex justify-content-between border-top py-2"><span>v{{ a.version }} · generated {{ a.generated_at|date:"d M Y h:i A" }}{% if a.emailed_to %} · emailed to {{ a.emailed_to }}{% endif %}</span>
+        <span><a href="{% url 'core:archive_download' a.pk 'xlsx' %}">Excel</a> · <a href="{% url 'core:archive_download' a.pk 'pdf' %}">PDF</a></span></div>
+      {% empty %}<p class="text-muted mb-2">No archive stored for this month yet. It is generated and emailed automatically on the 1st of next month.</p>{% endfor %}
+      {% if can_generate %}<form method="post" action="{% url 'core:archive_generate' %}" class="mt-2" data-confirm="Generate and email this month's archive to the admin email?">{% csrf_token %}<input type="hidden" name="month" value="{{ month }}"><button class="btn btn-primary"><i class="bi bi-envelope-arrow-up"></i> Generate &amp; email now</button></form>{% endif %}
+    </div></div>
+  </div>
+  <div class="col-12"><div class="card"><div class="card-head"><h2>Income ({{ income.rows|length }} entries)</h2></div><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr>{% for h in income.headers %}<th>{{ h }}</th>{% endfor %}</tr></thead><tbody>
+    {% for r in income.rows|slice:":100" %}<tr>{% for c in r %}<td>{{ c|default_if_none:"" }}</td>{% endfor %}</tr>{% empty %}<tr><td colspan="9" class="text-center text-muted py-3">No verified income in this month.</td></tr>{% endfor %}</tbody></table></div></div></div>
+</div>
+{% endblock %}

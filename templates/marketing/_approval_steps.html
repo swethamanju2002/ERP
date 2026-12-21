@@ -1,0 +1,12 @@
+{# expects `steps` (current round) and `subject` #}
+<ul class="timeline">
+  <li class="ok"><b>Created</b> by {{ subject.created_by }}<div class="small text-muted">{{ subject.created_at|date:"d M Y h:i A" }}</div></li>
+  {% for s in steps %}
+  <li class="{% if s.status == 'APPROVED' %}ok{% elif s.status == 'REJECTED' or s.status == 'REVISION' %}bad{% elif s.status == 'PENDING' and s.activated_at %}now{% endif %}">
+    <b>{{ s.get_stage_display }}</b>{% if s.designated %} <span class="text-muted small">({{ s.designated }})</span>{% endif %}
+    <span class="ms-1">{% if s.status == 'PENDING' %}{% if s.activated_at %}<span class="badge bg-warning text-dark">Waiting for decision</span>{% else %}<span class="badge bg-secondary">Not reached yet</span>{% endif %}
+      {% elif s.status == 'VOID' %}<span class="badge bg-light text-dark border">Not reached</span>{% else %}<span class="badge bg-{% if s.status == 'APPROVED' %}success{% elif s.status == 'REVISION' %}info text-dark{% else %}danger{% endif %}">{{ s.get_status_display }}</span>{% endif %}</span>
+    {% if s.acted_by %}<div class="small text-muted">{{ s.acted_by }} · {{ s.acted_at|date:"d M Y h:i A" }}</div>{% endif %}
+    {% if s.comment %}<div class="small">“{{ s.comment }}”</div>{% endif %}
+  </li>{% empty %}<li class="text-muted">Not submitted yet.</li>{% endfor %}
+</ul>

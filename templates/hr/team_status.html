@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+.ts-table>tbody>tr>td{vertical-align:top}
+.ts-person .ts-line{display:block;word-break:break-all}
+@media (max-width:767.98px){
+  table.ts-table td.ts-person{display:block!important;text-align:left!important;width:100%}
+  table.ts-table td.ts-person::before{display:none!important}
+  table.ts-table td.ts-person>strong,table.ts-table td.ts-person>div{display:block;text-align:left}
+}
+</style>
+<div class="page-head"><div><h1>Team availability</h1><p class="text-muted">{% if org_wide %}Everyone in the organisation.{% else %}You, your reporting line and your team.{% endif %} Available, Busy, In meeting, On leave, On duty, Work from home or Offline - leave, meetings and attendance update it automatically.</p></div></div>
+<div class="card mb-3" data-aos="fade-up"><div class="card-body-e2e">
+  <form method="post" action="{% url 'hr:presence_set' %}" class="row g-2 align-items-end" data-presence-form>{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <div class="col-md-3"><label class="form-label small">My status</label><select class="form-select" name="status">{% for code, label in statuses %}<option value="{{ code }}" {% if code == mine.status %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="col-md-6"><label class="form-label small">Note (optional)</label><input class="form-control" name="note" maxlength="100" value="{{ mine.note }}" placeholder="e.g. In a client call until 3 PM"></div>
+    <div class="col-md-3"><button class="btn btn-primary" type="submit" disabled title="Change your status or note to update">Update</button></div></form></div></div>
+<div class="d-flex flex-wrap gap-2 mb-3">{% for code, n in counts.items %}<a class="badge bg-light text-dark border fs-6 text-decoration-none" href="?status={{ code }}"><span class="pres-dot pres-{{ code }}"></span> {% for c, lbl in labels.items %}{% if c == code %}{{ lbl }}{% endif %}{% endfor %} {{ n }}</a>{% endfor %}</div>
+<form method="get" class="card filter-bar"><div class="row g-2 align-items-end"><div class="col-md-5"><input class="form-control" name="q" value="{{ q }}" placeholder="Search name, ID, email or mobile"></div>
+  <div class="col-md-3"><select class="form-select" name="status"><option value="">All statuses</option>{% for code, label in labels.items %}<option value="{{ code }}" {% if code == want %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="col-auto d-flex gap-2"><button class="btn btn-primary" type="submit">Filter</button><a class="btn btn-outline-secondary" href="?">Reset</a></div></div></form>
+<div class="card table-card" data-aos="fade-up">{% if rows %}<div class="table-responsive"><table class="table align-top ts-table mb-0"><thead><tr><th>Person</th><th>Availability</th><th>Note</th><th>Checked in</th></tr></thead><tbody>
+  {% for r in rows %}<tr><td class="ts-person"><strong>{{ r.user }}</strong><div class="small text-muted">{{ r.user.get_role_display }}{% if r.user.reports_to %} · reports to {{ r.user.reports_to }}{% endif %}</div>
+    <div class="small">{% if r.user.email %}<i class="bi bi-envelope text-muted"></i> <a href="mailto:{{ r.user.email }}" class="text-decoration-none">{{ r.user.email }}</a>{% endif %}</div>
+    <div class="small">{% if r.user.phone %}<i class="bi bi-telephone text-muted"></i> <a href="tel:{{ r.user.phone }}" class="text-decoration-none">{{ r.user.phone }}</a>{% endif %}</div></td>
+    <td><span class="text-nowrap"><span class="pres-dot pres-{{ r.code }}"></span> {{ r.label }}{% if r.wfh and r.code != "WFH" %} <span class="badge pres-wfh-tag">WFH</span>{% endif %}</span></td><td class="small">{{ r.note }}{% if r.duty_note %}<div class="text-muted">{{ r.duty_note }}</div>{% endif %}</td>
+    <td class="small">{% if r.since %}{{ r.since|time:"h:i A" }}{% else %}-{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<div class="empty-state"><i class="bi bi-people"></i>No one matches.</div>{% endif %}</div>
+{% endblock %}

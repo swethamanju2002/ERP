@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>Meetings</h1><p class="text-muted">{% if view == 'today' %}Today's meetings{% elif view == 'past' %}Past meetings{% else %}Upcoming meetings{% endif %}</p></div>
+  <div class="actions">{% if can_create %}<a class="btn btn-primary" href="{% url 'meetings:create' %}"><i class="bi bi-plus-circle"></i> New meeting</a>{% endif %}</div></div>
+{% include "meetings/_tabs.html" with tabs=tabs_all %}
+<div class="card table-card">{% if page_obj.object_list %}<div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Meeting</th><th>When</th><th>Type</th><th>Team</th><th>Organizer</th><th>Status</th></tr></thead><tbody>
+{% for m in page_obj.object_list %}<tr><td><a href="{% url 'meetings:detail' m.pk %}">{{ m.title }}</a></td><td>{{ m.date|date:"D d M Y" }}<div class="small text-muted">{{ m.start_time|time:"h:i A" }} – {{ m.end_time|time:"h:i A" }}</div></td>
+  <td>{{ m.get_meeting_type_display }}</td><td>{{ m.team|default:"All" }}</td><td>{{ m.organizer }}</td><td>{{ m.display_status|badge:m.display_status }}</td></tr>{% endfor %}</tbody></table></div>
+{% include "partials/_pagination.html" %}{% else %}<div class="empty-state"><i class="bi bi-calendar-event"></i>No meetings here.</div>{% endif %}</div>
+{% endblock %}

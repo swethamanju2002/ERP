@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>Check the sheet</h1><p class="text-muted">{{ line_label }} · batch "{{ batch_name }}" ·{% if source_label %} source: {{ source_label }}{% if campaign %} / {{ campaign }}{% endif %} ·{% endif %} {{ parsed.total }} row(s). Nothing is saved until you confirm.</p></div></div>
+<div class="row g-3 mb-3">
+  <div class="col-md-4"><div class="card p-3 text-center"><div class="fs-2 fw-bold text-success">{{ parsed.counts.valid }}</div><div class="text-muted small">will be imported</div></div></div>
+  <div class="col-md-4"><div class="card p-3 text-center"><div class="fs-2 fw-bold text-warning">{{ parsed.counts.duplicate }}</div><div class="text-muted small">duplicates (skipped)</div></div></div>
+  <div class="col-md-4"><div class="card p-3 text-center"><div class="fs-2 fw-bold text-danger">{{ parsed.counts.invalid }}</div><div class="text-muted small">invalid rows (skipped)</div></div></div>
+</div>
+<div class="card mb-3"><div class="card-head"><h2>Columns found</h2></div><div class="card-body-e2e small">
+  {% for label, header in mapped %}<span class="badge bg-light text-dark border me-1 mb-1">{{ label }} ← “{{ header }}”</span>{% endfor %}
+  {% if parsed.unmapped %}<div class="mt-2 text-muted">Ignored columns: {{ parsed.unmapped|join:", " }}</div>{% endif %}</div></div>
+<div class="card table-card mb-3"><div class="card-head"><h2>First {{ samples|length }} rows</h2></div><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+  <thead><tr><th>Row</th><th>Name</th><th>Phone</th><th>Email</th><th>City</th><th>Result</th></tr></thead><tbody>
+  {% for r in samples %}<tr><td>{{ r.row }}</td><td>{{ r.data.name }}</td><td>{{ r.data.phone }}</td><td>{{ r.data.email }}</td><td>{{ r.data.city }}</td>
+    <td>{% if r.status == 'valid' %}<span class="badge bg-success">OK</span>{% elif r.status == 'duplicate' %}<span class="badge bg-warning text-dark">Duplicate - {{ r.note }}</span>{% else %}<span class="badge bg-danger">{{ r.note }}</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div></div>
+<form method="post" action="{% if mk %}{% url 'marketing:leads_import_confirm' %}{% else %}{% url 'leads:import_confirm' %}{% endif %}" class="d-flex gap-2 align-items-center">{% csrf_token %}
+  <button class="btn btn-primary" type="submit" {% if not parsed.counts.valid %}disabled{% endif %}><i class="bi bi-check2-circle"></i> Import {{ parsed.counts.valid }} lead(s){% if target %} and assign to {{ target }}{% endif %}</button>
+  <a class="btn btn-outline-secondary" href="{% if mk %}{% url 'marketing:leads_import' %}{% else %}{% url 'leads:import' %}{% endif %}">Cancel</a></form>
+{% endblock %}

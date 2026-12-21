@@ -1,0 +1,9 @@
+{% extends "partials/form_page.html" %}
+{% block form_extra %}
+{% if smtp %}
+<div class="card form-card mt-3"><div class="card-head"><h2>Current SMTP configuration</h2><small class="text-muted">Read-only - set via environment variables</small></div>
+  <div class="card-body-e2e"><dl class="kv">{% for k, v in smtp.items %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}</dl>
+  <form method="post" action="{% url 'core:email_test' %}" class="d-flex gap-2 mt-3">{% csrf_token %}<input type="email" name="to" class="form-control" placeholder="Send a test email to…" value="{{ request.user.email }}"><button class="btn btn-outline-primary text-nowrap">Send test</button></form>
+  <p class="field-help mt-2">With the default console backend, test emails print to the server console instead of being delivered. Set EMAIL_BACKEND to SMTP in .env for real delivery.</p></div></div>
+{% endif %}
+{% endblock %}

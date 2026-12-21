@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>{{ title }}</h1><p class="text-muted">Manual editing of an auto-generated draft. Totals are recalculated with exact decimal arithmetic. Every change is logged with the reason you give. Once issued, an invoice can never be overwritten - only revised.</p></div></div>
+<form method="post" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="danger-banner mb-3">{{ form.non_field_errors }}</div>{% endif %}
+  {% if formset.non_form_errors %}<div class="danger-banner mb-3">{{ formset.non_form_errors }}</div>{% endif %}
+  <div class="row g-3"><div class="col-lg-8">
+    <div class="card mb-3"><div class="card-head"><h2>Line items</h2></div><div class="card-body-e2e">
+      {{ formset.management_form }}
+      <div class="row g-2 text-muted small fw-semibold mb-1"><div class="col-7">Description</div><div class="col-3">Amount (Rs.)</div><div class="col-2">Remove</div></div>
+      {% for f in formset %}<div class="row g-2 mb-2 align-items-start">{{ f.id }}
+        <div class="col-7">{{ f.description }}{% for e in f.description.errors %}<div class="field-error">{{ e }}</div>{% endfor %}</div>
+        <div class="col-3">{{ f.amount }}{% for e in f.amount.errors %}<div class="field-error">{{ e }}</div>{% endfor %}</div>
+        <div class="col-2 pt-2">{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</div></div>{% endfor %}
+      <p class="field-help mb-0">Two blank rows are provided for extra lines. Leave a row empty to ignore it.</p></div></div>
+    <div class="card"><div class="card-head"><h2>Invoice details</h2></div><div class="card-body-e2e"><div class="row g-3 form-card" style="max-width:none">
+      {% for field in form %}<div class="{% if field.name in 'notes terms edit_reason' %}col-12{% else %}col-md-6{% endif %}">{% include "partials/_field.html" %}</div>{% endfor %}</div></div></div>
+  </div>
+  <div class="col-lg-4"><div class="card position-sticky" style="top:72px"><div class="card-head"><h2>Current totals</h2></div><div class="card-body-e2e">
+    <dl class="kv" style="grid-template-columns:1fr auto"><dt>Subtotal</dt><dd class="text-end">Rs. {{ inv.subtotal }}</dd><dt>Discount</dt><dd class="text-end">Rs. {{ inv.discount }}</dd><dt>Total</dt><dd class="text-end"><b>Rs. {{ inv.total }}</b></dd></dl>
+    <p class="field-help">These update when you save.</p>
+    <div class="d-grid gap-2"><button class="btn btn-primary" type="submit">Save draft</button><a class="btn btn-outline-secondary" href="{% url 'invoices:detail' inv.pk %}">Cancel</a></div></div></div></div></div>
+</form>
+{% endblock %}

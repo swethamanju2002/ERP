@@ -1,0 +1,12 @@
+Django>=5.2,<5.3
+reportlab>=4.0
+openpyxl>=3.1
+Pillow>=10.0
+celery>=5.4,<6
+redis>=5.0
+python-dotenv>=1.0
+gunicorn>=22.0
+whitenoise>=6.6
+psycopg2-binary>=2.9
+nh3>=0.2.18
+pywebpush>=2.0

@@ -1,0 +1,12 @@
+<div class="row g-3 mb-4">
+  {% for c in cards %}
+  <div class="col-12 col-sm-6 col-xl-3" data-aos="fade-up">
+    <div class="card stat-card tone-{{ c.tone }}">
+      <span class="icon"><i class="bi bi-{{ c.icon }}"></i></span>
+      <div class="label">{{ c.label }}</div>
+      <div class="value">{{ c.value }}</div>
+      {% if c.hint %}<div class="hint">{{ c.hint }}</div>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>

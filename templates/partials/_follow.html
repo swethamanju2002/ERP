@@ -1,0 +1,7 @@
+{% load erp %}
+<div class="table-responsive"><table class="table align-middle mb-0">
+  <thead><tr><th>Student</th><th>Installment</th><th>Due</th><th class="text-end">Outstanding</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for i in items %}<tr><td>{{ i.plan.admission.student.full_name }}</td><td>#{{ i.number }}</td><td>{{ i.due_date|date:"d M Y" }}</td><td class="text-end">{{ i.outstanding|inr }}</td><td>{{ i.status|badge:i.get_status_display }}</td><td><a href="{% url 'emi:installment_detail' i.pk %}">Open</a></td></tr>
+  {% empty %}<tr><td colspan="6" class="text-center text-muted py-4">No follow-ups.</td></tr>{% endfor %}
+  </tbody></table></div>

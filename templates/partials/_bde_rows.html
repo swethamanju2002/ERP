@@ -1,0 +1,9 @@
+{% load erp %}
+<div class="table-responsive">
+<table class="table align-middle">
+  <thead><tr><th>BDE</th><th class="text-end">Submitted</th><th class="text-end">Manager review</th><th class="text-end">Founder pending</th><th class="text-end">Approved</th><th class="text-end">Rejected</th><th class="text-end">Claimed (not income)</th><th class="text-end">Verified collected (month)</th></tr></thead>
+  <tbody>
+  {% for r in bde_rows %}<tr><td>{{ r.user }}</td><td class="text-end">{{ r.submitted }}</td><td class="text-end">{{ r.pending_mgr }}</td><td class="text-end">{{ r.pending_founder }}</td><td class="text-end">{{ r.approved }}</td><td class="text-end">{{ r.rejected }}</td><td class="text-end">{{ r.claimed|inr }}</td><td class="text-end">{{ r.collected|inr }}</td></tr>
+  {% empty %}<tr><td colspan="8" class="text-center text-muted py-4">No BDE activity yet.</td></tr>{% endfor %}
+  </tbody>
+</table></div>

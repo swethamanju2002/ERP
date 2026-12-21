@@ -1,0 +1,10 @@
+{# expects `decide_url`, `step`, `decision_form` #}
+<form method="post" action="{{ decide_url }}">{% csrf_token %}
+  {{ decision_form.comment }}
+  <div class="d-flex flex-wrap gap-2 mt-3">
+    <button class="btn btn-success" name="decision" value="approve" type="submit"><i class="bi bi-check-lg"></i> Approve</button>
+    <button class="btn btn-outline-primary" name="decision" value="revision" type="submit"><i class="bi bi-arrow-counterclockwise"></i> Request revision</button>
+    <button class="btn btn-outline-danger" name="decision" value="reject" type="submit"><i class="bi bi-x-lg"></i> Reject</button>
+  </div>
+  <div class="small text-muted mt-2">Revision / reject need feedback. You cannot approve your own submission or skip a stage.</div>
+</form>

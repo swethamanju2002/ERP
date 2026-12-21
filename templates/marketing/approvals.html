@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>Approval management</h1><p class="text-muted">Content and campaigns whose turn it is to be reviewed by you, plus everything moving through the chain. Stages run in order; nothing is published without Manager and Founder approval.</p></div></div>
+{% if delayed %}<div class="alert alert-warning"><i class="bi bi-clock-history"></i> {{ delayed|length }} item(s) have been waiting for you more than {{ hours }} hours.</div>{% endif %}
+<div class="card table-card mb-3" data-aos="fade-up"><div class="card-head"><h2><i class="bi bi-hourglass-split text-warning"></i> Waiting for my decision ({{ pending|length }})</h2></div>
+  <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Item</th><th>Type</th><th>Created by</th><th>My stage</th><th>Waiting since</th><th></th></tr></thead><tbody>
+  {% for subj, step in pending %}<tr><td>{{ subj }}</td><td>{% if subj.platform %}{{ subj.get_platform_display }} · {{ subj.get_content_type_display }}{% else %}Campaign{% endif %}</td><td>{{ subj.created_by }}</td><td>{{ step.get_stage_display }}</td>
+    <td class="small">{{ step.activated_at|timesince }} ago</td><td><a class="btn btn-sm btn-primary" href="{% if subj.platform %}{% url 'marketing:content_detail' subj.pk %}{% else %}{% url 'marketing:campaign_detail' subj.pk %}{% endif %}">Review</a></td></tr>
+  {% empty %}<tr><td colspan="6" class="text-center text-muted py-4">Nothing is waiting for you.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="row g-3">
+  <div class="col-xl-7" data-aos="fade-up"><div class="card table-card"><div class="card-head"><h2>Pipeline - in approval</h2></div><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Content</th><th>By</th><th>Now with</th><th>Submitted</th></tr></thead><tbody>
+    {% for c in pipeline %}<tr><td><a href="{% url 'marketing:content_detail' c.pk %}">{{ c.title }}</a></td><td>{{ c.created_by }}</td><td><span class="badge bg-warning text-dark">{{ c.awaiting_label }}</span></td><td class="small">{{ c.submitted_at|timesince }} ago</td></tr>
+    {% empty %}<tr><td colspan="4" class="text-center text-muted py-3">Nothing in the pipeline.</td></tr>{% endfor %}
+    {% for c in camp_pipeline %}<tr><td><a href="{% url 'marketing:campaign_detail' c.pk %}">{{ c.name }}</a> <span class="badge bg-light text-dark border">campaign</span></td><td>{{ c.created_by }}</td><td><span class="badge bg-warning text-dark">{{ c.awaiting_label }}</span></td><td class="small">{{ c.submitted_at|timesince }} ago</td></tr>{% endfor %}
+  </tbody></table></div></div></div>
+  <div class="col-xl-5" data-aos="fade-up"><div class="card table-card"><div class="card-head"><h2>My recent decisions</h2></div><div class="table-responsive"><table class="table align-middle mb-0"><tbody>
+    {% for s in mine %}<tr><td>{{ s.subject }}</td><td>{{ s.status|badge:s.get_status_display }}</td><td class="small">{{ s.acted_at|date:"d M h:i A" }}</td></tr>{% empty %}<tr><td class="text-center text-muted py-3">No decisions yet.</td></tr>{% endfor %}
+  </tbody></table></div></div></div>
+</div>
+{% endblock %}

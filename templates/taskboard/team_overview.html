@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<style>.stat-card .label{padding-right:44px;min-height:2.2em}</style>
+<div class="page-head">
+  <div><h1>Team tasks</h1><p class="text-muted">Every reporting person with their team's work. Click a person to see their own and their team members' tasks.</p></div>
+  <div class="actions"><a class="btn btn-outline-secondary" href="{% url 'taskboard:team_all' %}"><i class="bi bi-list-task"></i> All tasks</a>{% if can_assign %}<a class="btn btn-primary" href="{% url 'taskboard:new' %}"><i class="bi bi-plus-circle"></i> Allocate task</a>{% endif %}</div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="card stat-card tone-primary"><span class="icon"><i class="bi bi-people"></i></span><div class="label">Reporting persons</div><div class="value">{{ totals.persons }}</div></div></div>
+  <div class="col-6 col-lg-3">{% if totals.overdue %}<div class="card stat-card tone-danger"><span class="icon"><i class="bi bi-exclamation-triangle"></i></span><div class="label">Overdue tasks</div><div class="value">{{ totals.overdue }}</div></div>{% else %}<div class="card stat-card tone-success"><span class="icon"><i class="bi bi-exclamation-triangle"></i></span><div class="label">Overdue tasks</div><div class="value">0</div></div>{% endif %}</div>
+  <div class="col-6 col-lg-3"><div class="card stat-card tone-warning"><span class="icon"><i class="bi bi-hourglass-split"></i></span><div class="label">Waiting for review</div><div class="value">{{ totals.review }}</div></div></div>
+  <div class="col-6 col-lg-3">{% if totals.no_assign_today %}<div class="card stat-card tone-danger"><span class="icon"><i class="bi bi-calendar-x"></i></span><div class="label">Not assigned today</div><div class="value">{{ totals.no_assign_today }}</div></div>{% else %}<div class="card stat-card tone-success"><span class="icon"><i class="bi bi-calendar-check"></i></span><div class="label">Not assigned today</div><div class="value">0</div></div>{% endif %}</div>
+</div>
+<form method="get" class="card filter-bar"><div class="row g-2 align-items-end"><div class="col-md-6"><input class="form-control" name="q" value="{{ q }}" placeholder="Search reporting person"></div>
+  <div class="col-auto d-flex gap-2"><button class="btn btn-primary" type="submit" data-no-loading><i class="bi bi-funnel"></i> Search</button><a class="btn btn-outline-secondary" href="?">Reset</a></div></div></form>
+<div class="card table-card" data-aos="fade-up">
+  {% if rows %}
+  <div class="table-responsive"><table class="table align-middle mb-0 ts-click">
+    <thead><tr><th><i class="bi bi-person-badge"></i> Reporting person</th><th><i class="bi bi-people"></i> Team</th><th><i class="bi bi-calendar-plus"></i> Assigned today</th><th><i class="bi bi-list-task"></i> Open</th><th><i class="bi bi-exclamation-triangle"></i> Overdue</th><th><i class="bi bi-hourglass-split"></i> Waiting review</th><th><i class="bi bi-check2-circle"></i> Done</th></tr></thead>
+    <tbody>{% for r in rows %}<tr data-href="{% url 'taskboard:team_person' r.user.pk %}" style="cursor:pointer">
+      <td><a class="fw-semibold text-decoration-none" href="{% url 'taskboard:team_person' r.user.pk %}">{{ r.user }}</a><div class="small text-muted">{{ r.user.get_role_display }}</div></td>
+      <td>{{ r.size }} member{{ r.size|pluralize }}</td>
+      <td>{% if r.stats.assigned_today %}<span class="badge bg-success">{{ r.stats.assigned_today }} assigned</span>{% else %}<span class="badge bg-light text-danger border border-danger-subtle">None today</span>{% endif %}</td>
+      <td>{{ r.stats.open }}</td>
+      <td>{% if r.stats.overdue %}<span class="badge bg-danger">{{ r.stats.overdue }}</span>{% else %}0{% endif %}</td>
+      <td>{% if r.stats.review %}<span class="badge bg-warning text-dark">{{ r.stats.review }}</span>{% else %}0{% endif %}</td>
+      <td>{{ r.stats.done }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% include "partials/_pagination.html" %}
+  {% else %}<div class="empty-state"><i class="bi bi-people"></i>No reporting persons found.</div>{% endif %}
+</div>
+<script>document.querySelectorAll("tr[data-href]").forEach(function (tr) { tr.addEventListener("click", function (e) { if (e.target.closest("a,button")) return; window.location = tr.dataset.href; }); });</script>
+{% endblock %}

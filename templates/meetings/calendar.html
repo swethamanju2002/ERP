@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>Meeting calendar</h1><p class="text-muted">One calendar for every team. {{ label }}</p></div>
+  <div class="actions">{% if can_create %}<a class="btn btn-primary" href="{% url 'meetings:create' %}"><i class="bi bi-plus-circle"></i> New meeting</a>{% endif %}</div></div>
+{% include "meetings/_tabs.html" with tabs=tabs_all %}
+<div class="d-flex align-items-center gap-2 mb-2"><a class="btn btn-sm btn-outline-secondary" href="?month={{ prev }}{% if mtype %}&type={{ mtype }}{% endif %}{% if mine %}&mine=1{% endif %}"><i class="bi bi-chevron-left"></i></a><b>{{ label }}</b>
+  <a class="btn btn-sm btn-outline-secondary" href="?month={{ next }}{% if mtype %}&type={{ mtype }}{% endif %}{% if mine %}&mine=1{% endif %}"><i class="bi bi-chevron-right"></i></a></div>
+<div class="card table-card"><div class="table-responsive"><table class="table table-bordered mb-0 align-top" style="table-layout:fixed;min-width:760px">
+  <thead><tr><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr></thead><tbody>
+  {% for week in weeks %}<tr>{% for c in week %}<td class="{% if not c.in_month %}bg-light text-muted{% endif %} {% if c.is_today %}border-primary border-2{% endif %}" style="height:104px;padding:4px">
+    <div class="small fw-semibold">{{ c.date.day }}</div>
+    {% for m in c.meetings|slice:":3" %}<a class="d-block small text-truncate text-decoration-none rounded px-1 mb-1 bg-primary-subtle" href="{% url 'meetings:detail' m.pk %}" title="{{ m.title }}">{{ m.start_time|time:"h:i A" }} {{ m.title }}</a>{% endfor %}
+    {% if c.meetings|length > 3 %}<div class="small text-muted">+{{ c.meetings|length|add:"-3" }} more</div>{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

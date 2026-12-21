@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>{{ task.title }}</h1><p class="text-muted">Allocated by {{ task.assigned_by }} to {{ task.assigned_to }} · {{ task.get_priority_display }} priority{% if task.due_date %} · due {{ task.due_date|date:"d M Y" }}{% if task.due_time %}, {{ task.due_time|time:"h:i A" }}{% endif %}{% if task.is_overdue %} <span class="badge bg-danger">overdue</span>{% endif %}{% endif %}</p></div>
+  <div class="actions">{% if can_edit %}<a class="btn btn-outline-primary btn-sm align-self-center" href="{% url 'taskboard:edit' task.pk %}"><i class="bi bi-pencil-square"></i> Edit task</a>{% endif %}<span class="badge bg-secondary align-self-center fs-6">{{ task.get_status_display }}</span></div></div>
+<div class="row g-3">
+  <div class="col-lg-7" data-aos="fade-up">
+    <div class="card mb-3"><div class="card-body-e2e">
+      {% if task.description %}<div class="rich-text">{{ task.description|rich_text }}</div>{% endif %}
+      {% if task.is_marketing %}<div class="small text-muted mb-2"><span class="badge bg-danger">Marketing</span>{% if task.start_date %} · starts {{ task.start_date|date:"d M Y" }}{% endif %}{% if task.campaign %} · campaign <a href="{% url 'marketing:campaign_detail' task.campaign_id %}">{{ task.campaign }}</a>{% endif %}</div>
+      {% if task.reference_links %}<div class="small mb-2"><b>Reference links</b><br>{{ task.reference_links|urlizetrunc:60|linebreaksbr }}</div>{% endif %}{% endif %}
+      <div class="task-progress {% if task.is_overdue %}overdue{% endif %}" style="height:12px"><span style="width:{{ task.progress }}%"></span></div><div class="small text-muted mt-1">{{ task.progress }}% complete</div>
+    </div></div>
+
+    {% if attachments %}
+    <div class="card mb-3"><div class="card-head"><h2><i class="bi bi-paperclip"></i> Voice notes, images &amp; documents</h2></div><div class="card-body-e2e">
+      <div class="row g-3">
+      {% for a, can_del in attachments %}
+        <div class="col-md-6"><div class="attach-item w-100">
+          {% if a.kind == 'VOICE' %}<div class="small fw-semibold mb-1"><i class="bi bi-mic-fill text-danger"></i> Voice note</div><audio controls preload="none" style="width:100%" src="{% url 'taskboard:file' a.pk %}"></audio>
+          {% elif a.kind == 'IMAGE' %}<a href="{% url 'taskboard:file' a.pk %}" target="_blank" rel="noopener"><img class="attach-thumb" src="{% url 'taskboard:file' a.pk %}" alt="{{ a.original_name }}"></a>
+          {% else %}<a class="d-flex align-items-center gap-2" href="{% url 'taskboard:file' a.pk %}"><i class="bi bi-file-earmark-text fs-3"></i><span>{{ a.original_name|truncatechars:34 }}</span></a>{% endif %}
+          <div class="d-flex align-items-center justify-content-between gap-2 mt-2">
+            <div class="small text-muted">{{ a.uploaded_by|default:"-" }} · {{ a.created_at|date:"d M h:i A" }} · {{ a.size|filesizeformat }}</div>
+            {% if can_del %}<form method="post" action="{% url 'taskboard:file_delete' a.pk %}" class="flex-shrink-0" data-confirm="Delete this file? This cannot be undone.">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash"></i> Delete</button></form>{% endif %}
+          </div>
+        </div></div>
+      {% endfor %}
+      </div></div></div>
+    {% endif %}
+
+    {% if progress_form %}
+    <div class="card form-card mb-3"><div class="card-head"><h2>Update my progress</h2></div><div class="card-body-e2e">
+      <form method="post" action="{% url 'taskboard:progress' task.pk %}" enctype="multipart/form-data">{% csrf_token %}
+        <div class="row g-3"><div class="col-md-6"><label class="form-label small">Status</label>{{ progress_form.status }}</div><div class="col-md-6"><label class="form-label small">Progress % <span class="text-muted">(now {{ task.progress }}%)</span></label>{{ progress_form.progress }}<div class="small mt-1" id="progDelta" data-now="{{ task.progress }}"></div></div>
+        <div class="col-12"><label class="form-label small">{{ progress_form.note.label }}</label>{{ progress_form.note }}</div>
+        <div class="col-md-6"><label class="form-label small">{{ progress_form.voice_note.label }}</label>{% include "taskboard/_recorder.html" with field=progress_form.voice_note %}</div>
+        <div class="col-md-6"><label class="form-label small">{{ progress_form.attachments.label }}</label>{{ progress_form.attachments }}</div></div>
+        <button class="btn btn-primary mt-3" type="submit">Save progress</button>
+      </form></div></div>
+    {% endif %}
+
+    {% if attach_form and not progress_form %}
+    <div class="card form-card mb-3"><div class="card-head"><h2>Add voice note / files</h2></div><div class="card-body-e2e">
+      <form method="post" action="{% url 'taskboard:attach' task.pk %}" enctype="multipart/form-data">{% csrf_token %}
+        <div class="row g-3"><div class="col-12">{{ attach_form.note }}</div>
+        <div class="col-md-6">{% include "taskboard/_recorder.html" with field=attach_form.voice_note %}</div><div class="col-md-6">{{ attach_form.attachments }}</div></div>
+        <button class="btn btn-primary mt-3" type="submit">Send</button>
+      </form></div></div>
+    {% endif %}
+
+    {% if can_review %}
+    <div class="card form-card mb-3"><div class="card-head"><h2>Review</h2></div><div class="card-body-e2e">
+      <form method="post" action="{% url 'taskboard:review' task.pk %}">{% csrf_token %}
+        {{ review_form.note }}
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          {% if task.status == 'SUBMITTED' %}<button class="btn btn-success" name="decision" value="ACCEPT" type="submit">Accept as done</button>{% endif %}
+          {% if task.status == 'SUBMITTED' or task.status == 'DONE' %}<button class="btn btn-outline-primary" name="decision" value="REOPEN" type="submit">Send back (comment required)</button>{% endif %}
+          {% if task.is_open %}<button class="btn btn-outline-danger" name="decision" value="CANCEL" type="submit">Cancel task</button>{% endif %}
+        </div>
+      </form>
+      {% if extend_form %}<hr><form method="post" action="{% url 'taskboard:extend' task.pk %}" class="row g-2 align-items-end">{% csrf_token %}
+        <div class="col-md-2"><label class="form-label small">{{ extend_form.due_date.label }}</label>{{ extend_form.due_date }}</div><div class="col-md-2"><label class="form-label small">{{ extend_form.due_time.label }}</label>{{ extend_form.due_time }}</div><div class="col-md-5"><label class="form-label small">{{ extend_form.note.label }}</label>{{ extend_form.note }}</div>
+        <div class="col-md-3"><button class="btn btn-outline-secondary w-100" type="submit">Change due date</button></div></form>{% endif %}
+    </div></div>
+    {% endif %}
+    {% if attach_form and progress_form %}{# assignee already has files in the progress form #}{% endif %}
+  </div>
+  <div class="col-lg-5" data-aos="fade-up"><div class="card"><div class="card-head"><h2>Timeline</h2></div><div class="card-body-e2e">
+    <ul class="timeline">{% for u in updates %}<li class="{% if u.kind == 'ACCEPTED' %}ok{% elif u.kind == 'REOPENED' or u.kind == 'OVERDUE' or u.status == 'BLOCKED' %}bad{% endif %}">
+      <b>{{ u.user|default:"System" }}</b> <span class="text-muted small">{{ u.kind|title }}{% if u.status %} · {{ u.status }}{% endif %}{% if u.progress is not None %} · {{ u.progress }}%{% endif %}</span>{% if u.delta %} <span class="badge bg-{% if u.delta > 0 %}success{% else %}danger{% endif %}-subtle text-{% if u.delta > 0 %}success{% else %}danger{% endif %}">{% if u.delta > 0 %}+{% endif %}{{ u.delta }}% progress</span>{% endif %}
+      {% if u.note %}<div class="small">{{ u.note|linebreaksbr }}</div>{% endif %}
+      {% for a in u.attachments.all %}<div class="small"><i class="bi bi-{% if a.kind == 'VOICE' %}mic{% elif a.kind == 'IMAGE' %}image{% else %}file-earmark{% endif %}"></i> {{ a.original_name|truncatechars:28 }}</div>{% endfor %}
+      <div class="small text-muted">{{ u.created_at|date:"d M Y h:i A" }}</div></li>{% endfor %}</ul>
+  </div></div></div>
+</div>
+<script>
+(function(){var r=document.querySelector("#progDelta");if(!r)return;var inp=document.querySelector("input[name=progress]"),now=parseInt(r.dataset.now,10)||0;
+ function show(){var v=parseInt(inp.value,10)||0,d=v-now;r.innerHTML="New progress: <b>"+v+"%</b> &nbsp;("+(d>0?"+":"")+d+"% from "+now+"%)";r.className="small mt-1 "+(d>0?"text-success":d<0?"text-danger":"text-muted");}
+ inp.addEventListener("input",show);show();})();
+</script>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>Reports &amp; Download Center</h1><p class="text-muted">Every report can be viewed on screen and downloaded as PDF, Excel or CSV. Exports are logged and labelled confidential.</p></div>
+  <div class="actions">{% if can_monthly %}<a class="btn btn-primary" href="{% url 'reports:monthly' %}"><i class="bi bi-calendar-month"></i> Monthly financial report</a><a class="btn btn-outline-secondary" href="{% url 'reports:yearly' %}"><i class="bi bi-calendar3"></i> Yearly report</a><a class="btn btn-outline-secondary" href="{% url 'core:archives' %}"><i class="bi bi-archive"></i> Monthly archives</a>{% endif %}</div></div>
+{% for group, items in groups.items %}
+<div class="section-title">{{ group }}</div>
+<div class="row g-3 mb-2">{% for r in items %}
+  <div class="col-md-6 col-xl-4"><a class="card p-3 h-100 text-decoration-none text-reset" href="{% url 'reports:report' r.slug %}"><div class="d-flex justify-content-between"><h3 class="mb-1">{{ r.title }}</h3><i class="bi bi-arrow-right-circle text-success"></i></div><p class="text-muted small mb-0">{{ r.description }}</p></a></div>{% endfor %}</div>
+{% endfor %}
+{% endblock %}

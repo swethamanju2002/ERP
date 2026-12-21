@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>Upload a lead sheet</h1><p class="text-muted">Upload an Excel (.xlsx) or CSV file. The system finds the Name / Phone / other columns by their headings, skips duplicates, and shows you a preview before anything is saved.</p></div>
+  <div class="actions"><a class="btn btn-outline-secondary" href="{% url 'leads:template' 'TRAINING' %}"><i class="bi bi-download"></i> Training template</a><a class="btn btn-outline-secondary" href="{% url 'leads:template' 'SERVICES' %}"><i class="bi bi-download"></i> Services template</a></div></div>
+<div class="row g-3"><div class="col-lg-7"><div class="card form-card" data-aos="fade-up"><div class="card-body-e2e">
+  <form method="post" enctype="multipart/form-data" novalidate{% if mk %} action="{% url 'marketing:leads_import' %}"{% endif %}>{% csrf_token %}
+    {% if form.non_field_errors %}<div class="danger-banner mb-3">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="row g-3">{% for field in form %}<div class="{% if field.name == 'file' %}col-12{% else %}col-md-6{% endif %}">{% include "partials/_field.html" %}</div>{% endfor %}</div>
+    <button class="btn btn-primary mt-4" type="submit"><i class="bi bi-eye"></i> Check the sheet</button>
+  </form></div></div></div>
+  <div class="col-lg-5"><div class="card" data-aos="fade-up"><div class="card-head"><h2>{% if mk %}How marketing sheets work{% else %}How the BDE process works{% endif %}</h2></div><div class="card-body-e2e small">{% if mk %}<ol class="ps-3 mb-0"><li><b>Pick the business</b> - IT Training sheets hold students, IT Services sheets hold companies - and download the matching template.</li><li><b>Tag the source</b> (Instagram, Google Ads, website...) and the campaign, so Lead Generation can report on it.</li><li><b>Check the preview</b> - duplicates and bad rows are skipped.</li><li>The leads land in the <b>unassigned pool</b>; the Founder / Manager is notified and hands them to a BDE Lead.</li><li>You can follow every lead you uploaded under Lead Generation.</li></ol>{% else %}
+    <ol class="ps-3 mb-0">
+      <li><b>Upload</b> the sheet here. IT Training sheets hold students; IT Services sheets hold companies.</li>
+      <li><b>Assign</b> to a BDE Lead (they spread it across their team), or directly to a person.</li>
+      <li>The BDE Lead <b>distributes</b> leads to executives and interns - evenly, in one click.</li>
+      <li>Each owner <b>calls / WhatsApps / meets</b> and logs every conversation, always setting the <b>next follow-up date</b>.</li>
+      <li>Daily emails remind owners about due and overdue follow-ups; BDE Leads see overdue items per person.</li>
+      <li>Leads end as <b>Won</b> (admission or project) or <b>Lost</b> with a reason.</li></ol>{% endif %}</div></div></div></div>
+{% endblock %}

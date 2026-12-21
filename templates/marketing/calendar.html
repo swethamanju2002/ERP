@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>Content calendar</h1><p class="text-muted">{{ month_label }} - planned dates and scheduled publishing. Click an item to open it.</p></div>
+  <div class="actions"><a class="btn btn-outline-secondary" href="?month={{ prev }}"><i class="bi bi-chevron-left"></i></a><a class="btn btn-outline-secondary" href="?">Today</a><a class="btn btn-outline-secondary" href="?month={{ next }}"><i class="bi bi-chevron-right"></i></a></div></div>
+<div class="card" data-aos="fade-up"><div class="card-body-e2e">
+  <div class="cal-grid mb-2">{% for w in weekdays %}<div class="cal-head">{{ w }}</div>{% endfor %}</div>
+  <div class="cal-grid">
+    {% for c in cells %}{% if not c.date %}<div class="cal-cell blank"></div>{% else %}
+    <div class="cal-cell mk-cal {% if c.today %}today{% endif %}" style="min-height:110px"><span class="n">{{ c.date.day }}</span>
+      {% for i in c.items %}<a class="mk-chip st-{{ i.status }}" href="{{ i.url }}" title="{{ i.title }} ({{ i.status }})"><span class="plat plat-{{ i.platform }}"></span>{% if i.time %}{{ i.time }} {% endif %}{{ i.title|truncatechars:16 }}</a>{% endfor %}</div>{% endif %}{% endfor %}
+  </div>
+  <div class="small text-muted mt-3 d-flex flex-wrap gap-3"><span><span class="mk-chip st-DRAFT d-inline-block">Draft</span></span><span><span class="mk-chip st-IN_REVIEW d-inline-block">In approval</span></span><span><span class="mk-chip st-APPROVED d-inline-block">Approved</span></span><span><span class="mk-chip st-SCHEDULED d-inline-block">Scheduled</span></span><span><span class="mk-chip st-PUBLISHED d-inline-block">Published</span></span></div>
+</div></div>
+{% endblock %}

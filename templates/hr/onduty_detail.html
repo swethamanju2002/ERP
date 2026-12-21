@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head">
+  <div><h1>On-duty request</h1><p class="text-muted">Raised by {{ req.user }} on {{ req.created_at|date:"d M Y, h:i A" }}</p></div>
+  <div class="actions">{{ req.status|badge:req.get_status_display }}
+    {% if can_cancel %}<form method="post" action="{% url 'hr:onduty_cancel' req.pk %}" data-confirm="Cancel this request?">{% csrf_token %}<button class="btn btn-outline-danger" type="submit">Cancel request</button></form>{% endif %}</div>
+</div>
+<div class="card" data-aos="fade-up"><div class="card-head"><h2>Details</h2></div><div class="card-body-e2e">
+  <dl class="row mb-0">
+    <dt class="col-sm-3">Employee</dt><dd class="col-sm-9">{{ req.user }}{% if req.user.reports_to %} <span class="text-muted">(reports to {{ req.user.reports_to }})</span>{% endif %}</dd>
+    <dt class="col-sm-3">When</dt><dd class="col-sm-9">{{ req.summary }}</dd>
+    <dt class="col-sm-3">Work location</dt><dd class="col-sm-9">{{ req.location }}</dd>
+    <dt class="col-sm-3">Reason</dt><dd class="col-sm-9">{{ req.reason|linebreaksbr }}</dd>
+    {% if req.document %}<dt class="col-sm-3">Document</dt><dd class="col-sm-9"><a href="{% url 'hr:onduty_file' req.pk %}" target="_blank" rel="noopener"><i class="bi bi-paperclip"></i> View attachment</a></dd>{% endif %}
+    {% if req.decided_by %}<dt class="col-sm-3">Decision</dt><dd class="col-sm-9">{{ req.get_status_display }} by {{ req.decided_by }} · {{ req.decided_at|date:"d M Y h:i A" }}{% if req.remarks %}<div>"{{ req.remarks }}"</div>{% endif %}</dd>{% endif %}
+  </dl>
+  <div class="small text-muted mt-2">Decided by any one of: the reporting person, a Manager or the Founder. HR is informed for monitoring.</div>
+</div></div>
+{% if can_decide %}
+<div class="card form-card mt-3" data-aos="fade-up"><div class="card-head"><h2>Your decision</h2></div><div class="card-body-e2e">
+  <form method="post" action="{% url 'hr:onduty_decide' req.pk %}">{% csrf_token %}
+    <textarea class="form-control mb-2" name="comment" rows="2" placeholder="Remarks (required when rejecting)"></textarea>
+    <button class="btn btn-success" name="decision" value="APPROVE" type="submit">Approve</button>
+    <button class="btn btn-outline-danger" name="decision" value="REJECT" type="submit" data-confirm-msg="Reject this request?">Reject</button>
+  </form></div></div>
+{% endif %}
+{% endblock %}

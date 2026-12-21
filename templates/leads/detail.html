@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>{{ lead.name }} <span class="badge bg-{% if lead.line == 'TRAINING' %}primary{% else %}dark{% endif %} fs-6 align-middle">{{ lead.get_line_display }}</span>
+  {% if lead.priority == 'HOT' %}<span class="badge bg-danger fs-6 align-middle">Hot</span>{% endif %}</h1>
+  <p class="text-muted">{{ lead.title_line }}</p></div>
+  <div class="actions"><a class="btn btn-outline-secondary" href="{% url 'leads:edit' lead.pk %}"><i class="bi bi-pencil"></i> Edit</a>
+    {% if can_admit %}<a class="btn btn-success" href="{% url 'admissions:create' %}"><i class="bi bi-mortarboard"></i> Create admission</a>{% endif %}
+    {% if can_client %}<a class="btn btn-success" href="{% url 'admissions:client_create' %}?lead={{ lead.pk }}"><i class="bi bi-briefcase"></i> Convert to client</a>{% endif %}
+    {% if client %}<a class="btn btn-outline-success" href="{% url 'admissions:client_detail' client.pk %}"><i class="bi bi-briefcase"></i> Client {{ client.client_code }}</a>{% endif %}</div></div>
+
+<div class="stepper mb-3" data-aos="fade-up">
+  {% for code, label in stages %}<div class="step {% if lead.status == code %}current{% endif %}" data-code="{{ code }}"><span>{{ forloop.counter }}</span>{{ label }}</div>{% endfor %}
+  {% if lead.status == 'LOST' %}<div class="step lost current"><span>✕</span>Lost</div>{% endif %}
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card mb-3" data-aos="fade-up"><div class="card-head"><h2>Contact</h2></div><div class="card-body-e2e">
+      <div class="d-flex flex-column gap-2">
+        <a href="tel:{{ lead.phone }}"><i class="bi bi-telephone"></i> {{ lead.phone }}</a>
+        <a href="https://wa.me/91{{ lead.phone_key }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp text-success"></i> WhatsApp</a>
+        {% if lead.email %}<a href="mailto:{{ lead.email }}"><i class="bi bi-envelope"></i> {{ lead.email }}</a>{% endif %}
+        {% if lead.city %}<div><i class="bi bi-geo-alt"></i> {{ lead.city }}</div>{% endif %}
+      </div><hr>
+      <dl class="row mb-0 small">
+        <dt class="col-5">Stage</dt><dd class="col-7">{{ lead.status|badge:lead.status_label }}</dd>
+        <dt class="col-5">Source</dt><dd class="col-7">{{ lead.get_source_display }}{% if lead.batch %} · <a href="{% url 'leads:list' %}?batch={{ lead.batch_id }}">{{ lead.batch.name }}</a>{% endif %}</dd>
+        <dt class="col-5">Owner</dt><dd class="col-7">{{ lead.owner|default:"Unassigned" }}</dd>
+        <dt class="col-5">BDE Lead</dt><dd class="col-7">{{ lead.team_lead|default:"-" }}</dd>
+        <dt class="col-5">Next follow-up</dt><dd class="col-7">{% if lead.next_follow_up and lead.is_open %}<span class="{% if lead.follow_up_overdue %}text-danger fw-bold{% endif %}">{{ lead.next_follow_up|date:"d M Y" }}</span>{% else %}-{% endif %}</dd>
+        <dt class="col-5">Conversations</dt><dd class="col-7">{{ conv_count }}{% if last_conv %} · last {{ last_conv.created_at|date:"d M" }}{% endif %}</dd>
+        {% if lead.deal_value %}<dt class="col-5">Value</dt><dd class="col-7">{{ lead.deal_value|inr }}</dd>{% endif %}
+        {% if lead.lost_reason %}<dt class="col-5">Lost because</dt><dd class="col-7">{{ lead.lost_reason }}</dd>{% endif %}
+      </dl>
+    </div></div>
+    <div class="card mb-3" data-aos="fade-up"><div class="card-head"><h2>{% if lead.line == 'TRAINING' %}Student details{% else %}Company &amp; requirement{% endif %}</h2></div><div class="card-body-e2e"><dl class="row mb-0 small">
+      {% if lead.line == 'TRAINING' %}
+        <dt class="col-5">Course</dt><dd class="col-7">{{ lead.course|default:"-" }}</dd><dt class="col-5">Qualification</dt><dd class="col-7">{{ lead.qualification|default:"-" }}</dd>
+        <dt class="col-5">College</dt><dd class="col-7">{{ lead.college|default:"-" }}</dd><dt class="col-5">Year / exp.</dt><dd class="col-7">{{ lead.year_of_study|default:"-" }}</dd>
+        <dt class="col-5">Mode</dt><dd class="col-7">{{ lead.get_preferred_mode_display|default:"-" }}</dd><dt class="col-5">Timing</dt><dd class="col-7">{{ lead.preferred_batch|default:"-" }}</dd>
+      {% else %}
+        <dt class="col-5">Company</dt><dd class="col-7">{{ lead.company|default:"-" }}</dd><dt class="col-5">Designation</dt><dd class="col-7">{{ lead.designation|default:"-" }}</dd>
+        <dt class="col-5">Service</dt><dd class="col-7">{{ lead.get_service_type_display|default:"-" }}</dd><dt class="col-5">Budget</dt><dd class="col-7">{% if lead.budget %}{{ lead.budget|inr }}{% else %}-{% endif %}</dd>
+        <dt class="col-5">Timeline</dt><dd class="col-7">{{ lead.expected_timeline|default:"-" }}</dd>
+        {% if lead.requirement %}<dt class="col-12">Requirement</dt><dd class="col-12">{{ lead.requirement|linebreaksbr }}</dd>{% endif %}
+      {% endif %}
+      {% if lead.notes %}<dt class="col-12">Notes</dt><dd class="col-12">{{ lead.notes|linebreaksbr }}</dd>{% endif %}
+    </dl></div></div>
+    {% if can_assign %}<div class="card" data-aos="fade-up"><div class="card-head"><h2>Reassign</h2></div><div class="card-body-e2e">
+      <form method="post" action="{% url 'leads:assign' %}" class="d-flex gap-2">{% csrf_token %}<input type="hidden" name="ids" value="{{ lead.pk }}"><input type="hidden" name="next" value="{{ request.path }}"><input type="hidden" name="mode" value="assign">
+        <div class="flex-grow-1">{{ bulk.target }}</div><button class="btn btn-outline-primary" type="submit">Assign</button></form></div></div>{% endif %}
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card form-card mb-3" data-aos="fade-up"><div class="card-head"><h2><i class="bi bi-chat-dots"></i> Log a conversation</h2></div><div class="card-body-e2e">
+      <form method="post" action="{% url 'leads:log' lead.pk %}">{% csrf_token %}
+        <div class="row g-3">
+          <div class="col-md-4"><label class="form-label small">{{ conv_form.kind.label }}</label>{{ conv_form.kind }}</div>
+          <div class="col-md-4"><label class="form-label small">Direction</label>{{ conv_form.direction }}</div>
+          <div class="col-md-4"><label class="form-label small">Outcome</label>{{ conv_form.outcome }}</div>
+          <div class="col-12"><label class="form-label small">{{ conv_form.summary.label }}</label>{{ conv_form.summary }}</div>
+          <div class="col-md-4"><label class="form-label small">{{ conv_form.next_follow_up.label }}</label>{{ conv_form.next_follow_up }}</div>
+          <div class="col-md-4"><label class="form-label small">{{ conv_form.new_status.label }}</label>{{ conv_form.new_status }}</div>
+          <div class="col-md-4"><label class="form-label small">{{ conv_form.duration_min.label }}</label>{{ conv_form.duration_min }}</div>
+        </div>
+        <button class="btn btn-primary mt-3" type="submit">Save to timeline</button>
+      </form>
+      {% if lead.is_open %}<hr><form method="post" action="{% url 'leads:status' lead.pk %}" class="row g-2 align-items-end">{% csrf_token %}
+        <div class="col-md-3"><label class="form-label small">Close / change stage</label>{{ status_form.status }}</div>
+        <div class="col-md-3"><label class="form-label small">{{ status_form.deal_value.label }}</label>{{ status_form.deal_value }}</div>
+        <div class="col-md-4"><label class="form-label small">{{ status_form.lost_reason.label }}</label>{{ status_form.lost_reason }}</div>
+        <div class="col-md-2"><button class="btn btn-outline-secondary w-100" type="submit">Update</button></div></form>
+      {% else %}<hr><form method="post" action="{% url 'leads:status' lead.pk %}" class="d-flex gap-2 align-items-end">{% csrf_token %}<input type="hidden" name="status" value="NEW"><button class="btn btn-outline-secondary btn-sm" type="submit">Reopen lead</button></form>{% endif %}
+    </div></div>
+
+    <div class="card" data-aos="fade-up"><div class="card-head"><h2><i class="bi bi-clock-history"></i> Timeline</h2><span class="text-muted small">{{ activities|length }} event(s)</span></div><div class="card-body-e2e">
+      <ul class="lead-timeline">
+        {% for a in activities %}
+        <li class="k-{{ a.kind }}"><span class="dot"><i class="bi bi-{% if a.kind == 'CALL' %}telephone{% elif a.kind == 'WHATSAPP' %}whatsapp{% elif a.kind == 'EMAIL' %}envelope{% elif a.kind == 'MEETING' %}people{% elif a.kind == 'DEMO' %}easel{% elif a.kind == 'VISIT' %}door-open{% elif a.kind == 'STATUS' %}arrow-right-circle{% elif a.kind == 'ASSIGN' %}person-check{% elif a.kind == 'NOTE' %}sticky{% else %}gear{% endif %}"></i></span>
+          <div class="tl-body">
+            <div class="d-flex justify-content-between flex-wrap"><b>{{ a.get_kind_display }}{% if a.direction == 'IN' %} <span class="text-muted fw-normal">(they contacted us)</span>{% endif %}{% if a.outcome %} <span class="badge bg-light text-dark border">{{ a.get_outcome_display }}</span>{% endif %}</b>
+              <span class="small text-muted">{{ a.created_at|date:"d M Y, h:i A" }}{% if a.user %} · {{ a.user }}{% endif %}</span></div>
+            {% if a.summary %}<div class="mt-1">{{ a.summary|linebreaksbr }}</div>{% endif %}
+            <div class="small text-muted">{% if a.duration_min %}{{ a.duration_min }} min · {% endif %}{% if a.next_follow_up %}next follow-up {{ a.next_follow_up|date:"d M" }}{% endif %}</div>
+          </div></li>
+        {% empty %}<li class="text-muted">No activity yet.</li>{% endfor %}
+      </ul></div></div>
+  </div>
+</div>
+{% endblock %}

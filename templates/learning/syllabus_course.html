@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>{{ course.name }} - syllabus</h1><p class="text-muted">Topics in teaching order. Each batch tracks its own coverage.</p></div></div>
+<div class="card table-card mb-3" data-aos="fade-up"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>#</th><th>Topic</th><th>Planned hours</th><th></th></tr></thead><tbody>
+{% for t in topics %}<tr><td>{{ t.order }}</td><td>{{ t.title }}{% if t.description %}<div class="small text-muted">{{ t.description }}</div>{% endif %}</td><td>{{ t.planned_hours|floatformat:"-1" }}</td>
+<td><form method="post" action="{% url 'learning:syllabus_topic_delete' course.pk t.pk %}" data-confirm="Delete this topic and its progress in every batch?">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Delete</button></form></td></tr>
+{% empty %}<tr><td colspan="4" class="text-center text-muted py-4">No topics yet.</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="card form-card" data-aos="fade-up"><div class="card-head"><h2>Add topic</h2></div><div class="card-body-e2e">
+  <form method="post">{% csrf_token %}<div class="row g-3">
+    <div class="col-md-2"><label class="form-label small">Order</label>{{ form.order }}</div><div class="col-md-5"><label class="form-label small">Title</label>{{ form.title }}</div>
+    <div class="col-md-2"><label class="form-label small">Hours</label>{{ form.planned_hours }}</div><div class="col-12"><label class="form-label small">Description</label>{{ form.description }}</div></div>
+    {% if form.errors %}<div class="text-danger small mt-2">{{ form.errors }}</div>{% endif %}
+    <button class="btn btn-primary mt-3" type="submit">Add topic</button></form></div></div>
+{% endblock %}

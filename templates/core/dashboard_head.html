@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>BDE Team Head Dashboard <small class="text-muted fs-6">IT Training</small></h1><p class="text-muted">Your team's admissions, targets and follow-ups. You see your own team only; verified collections are shown within your permissions.</p></div></div>
+<form method="get" class="card filter-bar"><div class="row g-2 align-items-end">
+  {% for f in filter_form %}<div class="col-6 col-md-3 col-xl-2"><label class="small text-muted mb-1">{{ f.label }}</label>{{ f }}</div>{% endfor %}
+  <div class="col-auto d-flex gap-2"><button class="btn btn-primary" type="submit" data-no-loading>Filter</button><a class="btn btn-outline-secondary" href="?">Reset</a></div></div></form>
+{% include "partials/_cards.html" %}
+<div class="row g-3">
+  <div class="col-lg-7"><div class="card"><div class="card-head"><h2>Individual BDE performance</h2></div>{% include "partials/_bde_rows.html" %}</div></div>
+  <div class="col-lg-5"><div class="card"><div class="card-head"><h2>Team targets &amp; achievement</h2><a href="{% url 'targets:list' %}">All</a></div><div class="card-body-e2e">{% include "partials/_target_progress.html" %}</div></div></div>
+  <div class="col-12"><div class="card"><div class="card-head"><h2>Team admissions</h2><a href="{% url 'admissions:list' %}">Full list</a></div>{% include "partials/_adm_mini.html" with items=admissions empty="No admissions match." %}</div></div>
+  <div class="col-12"><div class="card"><div class="card-head"><h2>Team EMI follow-ups (next 14 days)</h2></div>{% include "partials/_follow.html" with items=follow %}</div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% load erp %}<!doctype html>
+<html><body style="margin:0;background:#f4f6f9;font-family:Segoe UI,Arial,sans-serif;color:#1b1f27">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6f9;padding:24px 0"><tr><td align="center">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#fff;border-radius:12px;border:1px solid #e3e7ee;overflow:hidden">
+  <tr><td style="background:#14171d;padding:18px 28px;border-bottom:3px solid #1b9e5a">
+    <span style="color:#fff;font-size:18px;font-weight:700"><span style="color:#D02828">Errors</span><span style="color:#F0C030">2</span><span style="color:#289830">Experts</span></span>
+    <span style="color:#8c95a6;font-size:12px;display:block">IT Training &amp; IT Services</span></td></tr>
+  <tr><td style="padding:28px">
+    <h2 style="margin:0 0 14px;font-size:20px;color:#1b1f27">{{ heading }}</h2>
+    {% for line in lines %}<p style="margin:0 0 10px;line-height:1.55;font-size:14px;color:#2d3440">{{ line }}</p>{% endfor %}
+    {% if rows %}
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;border:1px solid #e3e7ee;border-radius:8px;font-size:13px">
+      {% for k, v in rows %}<tr><td style="padding:8px 12px;background:#f8f9fb;color:#5b6470;width:38%;border-bottom:1px solid #eef0f4">{{ k }}</td><td style="padding:8px 12px;font-weight:600;border-bottom:1px solid #eef0f4">{{ v }}</td></tr>{% endfor %}
+    </table>
+    {% endif %}
+    {% if action_url %}<p style="margin:20px 0"><a href="{{ action_url }}" style="background:#c8102e;color:#fff;text-decoration:none;padding:11px 20px;border-radius:8px;font-weight:600;font-size:14px;display:inline-block">{{ action_label|default:"Open" }}</a></p>
+    {% if not student_facing %}<p style="font-size:12px;color:#5b6470">This link opens the internal ERP and requires you to sign in.</p>{% endif %}{% endif %}
+  </td></tr>
+  <tr><td style="padding:16px 28px;background:#f8f9fb;border-top:1px solid #e3e7ee;font-size:12px;color:#5b6470;line-height:1.5">
+    {{ org.org_name|brand }}<br>{% if org.address %}{{ org.address }}<br>{% endif %}{{ org.official_email }}{% if org.phone %} · {{ org.phone }}{% endif %}
+    {% if not student_facing %}<br><i>Internal notification - do not forward outside the organisation.</i>{% endif %}
+  </td></tr>
+</table></td></tr></table></body></html>

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Daily productivity sheet</h1><p class="text-muted">{{ r.user }} · {{ r.date|date:"d M Y" }}</p></div>
+  <div class="actions"><a class="btn btn-outline-secondary" href="{% url 'hr:daily_reports' %}">Back to reports</a></div>
+</div>
+{% if must_reply %}<div class="alert alert-danger">This report was sent to you. A reply is <b>required</b>.</div>{% endif %}
+<div class="row g-3">
+  <div class="col-lg-6" data-aos="fade-up"><div class="card"><div class="card-head"><h2>Sheet</h2></div>
+    <div class="card-body-e2e">
+      <p class="mb-2"><b>Name:</b> {{ r.user.get_full_name|default:r.user.username }}<br><b>Date:</b> {{ r.date|date:"M j, Y" }}</p>
+      <p class="mb-1"><b>Tasks Planned:</b></p><ul>{% for i in lines.planned %}<li>{{ i }}</li>{% empty %}<li>None</li>{% endfor %}</ul>
+      <p class="mb-1"><b>Tasks Completed:</b></p><ul>{% for i in lines.done %}<li>{{ i }}</li>{% empty %}<li>None</li>{% endfor %}</ul>
+      <p class="mb-1"><b>Blockers:</b></p><ul>{% for i in lines.blockers %}<li>{{ i }}</li>{% empty %}<li>None</li>{% endfor %}</ul>
+      <p><b>Hours Worked:</b> {{ r.hours_worked|floatformat:"-1" }} Hours</p>
+      <p class="mb-1"><b>Tomorrow's Plan:</b></p><ul>{% for i in lines.tomorrow %}<li>{{ i }}</li>{% empty %}<li>None</li>{% endfor %}</ul>
+    </div></div></div>
+  <div class="col-lg-6" data-aos="fade-up"><div class="card mb-3"><div class="card-head"><h2>Sent to</h2>{% if is_to %}<span class="badge bg-danger ms-2">You are in To</span>{% elif is_cc %}<span class="badge bg-secondary ms-2">You are in CC</span>{% endif %}</div>
+    <div class="card-body-e2e">
+      <div class="mb-2"><b>To</b> <span class="text-muted small">(reply required)</span>
+        <ul class="mb-0">{% for u in to %}<li>{{ u }} <span class="text-muted small">· {{ u.get_role_display }}</span> {% if u.pk in replied_ids %}<span class="badge bg-success">Replied</span>{% else %}<span class="badge bg-warning text-dark">Reply pending</span>{% endif %}</li>{% empty %}<li class="text-muted">-</li>{% endfor %}</ul></div>
+      <div><b>CC</b> <span class="text-muted small">(reply optional)</span>
+        <ul class="mb-0">{% for u in cc %}<li>{{ u }} <span class="text-muted small">· {{ u.get_role_display }}</span>{% if u.pk in replied_ids %} <span class="badge bg-success">Replied</span>{% endif %}</li>{% empty %}<li class="text-muted">-</li>{% endfor %}</ul></div>
+    </div></div>
+  <div class="card"><div class="card-head"><h2>Replies</h2></div>
+    <div class="card-body-e2e">
+      {% for p in replies %}
+        <div class="mb-3 pb-3 border-bottom">
+          <div class="small text-muted"><b>{{ p.user }}</b>{% if p.user_id in r.to_ids %} (To){% elif p.user_id in r.cc_ids %} (CC){% elif p.user_id == r.user_id %} (sender){% endif %} · {{ p.created_at|date:"d M Y, h:i A" }}</div>
+          <div>{{ p.message|linebreaksbr }}</div>
+        </div>
+      {% empty %}<p class="text-muted">No replies yet.{% if r.awaiting_reply %} Waiting for {% for u in to %}{{ u }}{% if not forloop.last %}, {% endif %}{% endfor %}.{% endif %}</p>{% endfor %}
+      {% if can_reply %}
+      <form method="post">{% csrf_token %}
+        {{ form.message.label_tag }} {{ form.message }}{% for e in form.message.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+        <div class="small text-muted mt-1">{% if is_to %}Your reply is required. {% elif r.user_id == request.user.pk %}{% else %}You are in CC, so replying is optional. {% endif %}It is e-mailed to everyone on this report.</div>
+        <button class="btn btn-primary mt-2" type="submit"><i class="bi bi-reply"></i> Send reply</button>
+      </form>
+      {% endif %}
+    </div></div></div>
+</div>
+{% endblock %}

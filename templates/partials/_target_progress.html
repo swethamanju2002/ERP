@@ -1,0 +1,12 @@
+{% load erp %}
+{# expects `targets`: list of progress dicts from targets.services.progress #}
+{% for p in targets %}
+<div class="mb-3">
+  <div class="d-flex justify-content-between align-items-baseline">
+    <div><b>{{ p.target.scope_label }}</b> <span class="text-muted">· {{ p.target.get_metric_display }}{% if p.target.course %} · {{ p.target.course }}{% endif %} · {{ p.target.period_start|date:"M Y" }}</span></div>
+    <span>{{ p.status|badge }}</span>
+  </div>
+  <div class="progress my-1" role="progressbar" aria-valuenow="{{ p.pct_bar }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar {{ p.status|pct_class }}" style="width: {{ p.pct_bar }}%"></div></div>
+  <small class="text-muted">{% tfmt p.target p.actual %} of {% tfmt p.target p.target.target_value %} · <b>{{ p.pct }}%</b> · {{ p.days_left }} day(s) left{% if p.remaining %} · need ≈ {% tfmt p.target p.daily_required %}/day{% endif %}</small>
+</div>
+{% empty %}<p class="text-muted mb-0">No target is set for the current period.</p>{% endfor %}

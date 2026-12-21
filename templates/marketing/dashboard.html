@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="hero-strip" data-aos="fade-up">
+  <div><h1>Marketing</h1><p>Plan, create, approve and publish social content. Every post, reel and campaign goes through Team Lead → Marketing Team Lead → Manager → Founder before it can go live.</p></div>
+  <div class="actions">
+    {% if can_create %}<a class="btn btn-light" href="{% url 'marketing:content_new' %}"><i class="bi bi-plus-circle"></i> New content</a>{% endif %}
+    {% if can_approve %}<a class="btn btn-light" href="{% url 'marketing:approvals' %}"><i class="bi bi-patch-check"></i> Approvals{% if d.pending_for_me %} ({{ d.pending_for_me|length }}){% endif %}</a>{% endif %}
+    <a class="btn btn-light" href="{% url 'marketing:calendar' %}"><i class="bi bi-calendar3"></i> Calendar</a>
+    <a class="btn btn-light" href="{% url 'marketing:tasks' %}"><i class="bi bi-list-task"></i> Tasks</a>
+  </div>
+</div>
+{% if d.my_revisions %}<div class="alert alert-warning" data-aos="fade-up"><b>Your content needs changes:</b>
+  {% for c in d.my_revisions %}<a href="{% url 'marketing:content_detail' c.pk %}">{{ c.title }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+<div class="row g-3 mb-3">
+  {% for c in cards %}<div class="col-6 col-md-4 col-xl-3 mk-card" data-aos="fade-up"><div class="card p-3 h-100">
+    <div class="d-flex justify-content-between"><div class="text-muted small">{{ c.label }}</div><i class="bi bi-{{ c.icon }} text-{{ c.tone }}"></i></div>
+    <div class="fs-2 fw-bold">{{ c.value }}</div>{% if c.hint %}<div class="small text-muted">{{ c.hint }}</div>{% endif %}</div></div>{% endfor %}
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-4" data-aos="fade-up"><div class="card h-100"><div class="card-head"><h2>Content by status</h2></div><div class="card-body-e2e"><div class="chart-box sm"><canvas id="cStatus"></canvas></div></div></div></div>
+  <div class="col-lg-4" data-aos="fade-up"><div class="card h-100"><div class="card-head"><h2>Tasks by status</h2></div><div class="card-body-e2e"><div class="chart-box sm"><canvas id="cTasks"></canvas></div></div></div></div>
+  <div class="col-lg-4" data-aos="fade-up"><div class="card h-100"><div class="card-head"><h2>Content created per week</h2></div><div class="card-body-e2e"><div class="chart-box sm"><canvas id="cWeeks"></canvas></div></div></div></div>
+</div>
+<div class="row g-3">
+  {% if d.pending_for_me %}
+  <div class="col-xl-6" data-aos="fade-up"><div class="card table-card"><div class="card-head"><h2><i class="bi bi-hourglass-split text-warning"></i> Waiting for my approval</h2><a href="{% url 'marketing:approvals' %}">Open</a></div>
+    <div class="table-responsive"><table class="table align-middle mb-0"><tbody>
+    {% for subj, step in d.pending_for_me %}<tr><td><a href="{% if subj.platform %}{% url 'marketing:content_detail' subj.pk %}{% else %}{% url 'marketing:campaign_detail' subj.pk %}{% endif %}">{{ subj }}</a><div class="small text-muted">by {{ subj.created_by }}</div></td><td class="text-end small">{{ step.get_stage_display }}</td></tr>{% endfor %}
+    </tbody></table></div></div></div>{% endif %}
+  <div class="col-xl-6" data-aos="fade-up"><div class="card table-card"><div class="card-head"><h2>Upcoming content (14 days)</h2><a href="{% url 'marketing:calendar' %}">Calendar</a></div>
+    <div class="table-responsive"><table class="table align-middle mb-0"><tbody>
+    {% for c in d.upcoming %}<tr><td><a href="{% url 'marketing:content_detail' c.pk %}">{{ c.title }}</a><div class="small text-muted">{{ c.get_platform_display }} · {{ c.get_content_type_display }}</div></td><td class="small">{{ c.planned_date|date:"d M" }}</td><td>{{ c.status|badge:c.get_status_display }}</td></tr>
+    {% empty %}<tr><td class="text-center text-muted py-4">Nothing planned in the next two weeks.</td></tr>{% endfor %}
+    </tbody></table></div></div></div>
+  {% if d.team %}
+  <div class="col-12" data-aos="fade-up"><div class="card table-card"><div class="card-head"><h2>Team performance</h2></div>
+    <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Person</th><th>Role</th><th>Tasks</th><th>Done</th><th>Overdue</th><th>Content</th><th>Published</th><th>Revisions / rejections</th></tr></thead><tbody>
+    {% for r in d.team %}<tr><td>{{ r.user }}</td><td class="small">{{ r.user.get_role_display }}</td><td>{{ r.assigned }}</td><td>{{ r.done }}</td><td>{% if r.overdue %}<span class="badge bg-danger">{{ r.overdue }}</span>{% else %}0{% endif %}</td><td>{{ r.content }}</td><td>{{ r.published }}</td><td>{{ r.feedback }}</td></tr>{% endfor %}
+    </tbody></table></div></div></div>{% endif %}
+  <div class="col-12" data-aos="fade-up"><div class="card"><div class="card-head"><h2>Recent activity</h2></div>
+    <ul class="list-group list-group-flush">{% for a in d.activities %}<li class="list-group-item d-flex justify-content-between"><span>{% if a.url %}<a href="{{ a.url }}">{{ a.text }}</a>{% else %}{{ a.text }}{% endif %}</span><span class="small text-muted">{{ a.created_at|timesince }} ago</span></li>
+    {% empty %}<li class="list-group-item text-muted">No activity yet.</li>{% endfor %}</ul></div></div>
+</div>
+{{ charts_json|json_script:"mk-charts" }}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var d = JSON.parse(JSON.parse(document.getElementById("mk-charts").textContent)), C = window.E2E_COLORS;
+  e2eChart("cStatus", { type: "doughnut", data: { labels: d.status.labels, datasets: [{ data: d.status.data, backgroundColor: C.palette }] }, options: { plugins: { legend: { position: "bottom" } } } });
+  e2eChart("cTasks", { type: "bar", data: { labels: d.tasks.labels, datasets: [{ label: "Tasks", data: d.tasks.data, backgroundColor: C.palette }] }, options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } });
+  e2eChart("cWeeks", { type: "line", data: { labels: d.weeks.labels, datasets: [{ label: "Content created", data: d.weeks.data, borderColor: C.red, backgroundColor: "rgba(200,16,46,.1)", fill: true, tension: .3 }] }, options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } });
+})();
+</script>
+{% endblock %}

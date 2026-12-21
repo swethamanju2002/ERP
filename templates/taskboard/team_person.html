@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<style>.stat-card .label{padding-right:44px;min-height:2.2em}</style>
+<div class="page-head">
+  <div><h1>{{ person }}</h1><p class="text-muted">{{ person.get_role_display }}{% if person.reports_to %} · reports to {{ person.reports_to }}{% endif %} · {{ size }} team member{{ size|pluralize }}. Tasks of {{ person.first_name|default:person.username }} and the team.</p></div>
+  <div class="actions"><a class="btn btn-outline-secondary" href="{% url 'taskboard:team' %}"><i class="bi bi-arrow-left"></i> All reporting persons</a></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg">{% if stats.assigned_today %}<div class="card stat-card tone-success"><span class="icon"><i class="bi bi-calendar-plus"></i></span><div class="label">Assigned today</div><div class="value">{{ stats.assigned_today }}</div></div>{% else %}<div class="card stat-card tone-danger"><span class="icon"><i class="bi bi-calendar-x"></i></span><div class="label">Assigned today</div><div class="value">0</div></div>{% endif %}</div>
+  <div class="col-6 col-lg"><div class="card stat-card tone-info"><span class="icon"><i class="bi bi-list-task"></i></span><div class="label">Open</div><div class="value">{{ stats.open }}</div></div></div>
+  <div class="col-6 col-lg">{% if stats.overdue %}<div class="card stat-card tone-danger"><span class="icon"><i class="bi bi-exclamation-triangle"></i></span><div class="label">Overdue</div><div class="value">{{ stats.overdue }}</div></div>{% else %}<div class="card stat-card tone-primary"><span class="icon"><i class="bi bi-exclamation-triangle"></i></span><div class="label">Overdue</div><div class="value">0</div></div>{% endif %}</div>
+  <div class="col-6 col-lg"><div class="card stat-card tone-warning"><span class="icon"><i class="bi bi-hourglass-split"></i></span><div class="label">Waiting for review</div><div class="value">{{ stats.review }}</div></div></div>
+  <div class="col-6 col-lg"><div class="card stat-card tone-success"><span class="icon"><i class="bi bi-check2-circle"></i></span><div class="label">Done</div><div class="value">{{ stats.done }}</div></div></div>
+</div>
+<div class="card mb-3" data-aos="fade-up"><div class="card-head"><h2><i class="bi bi-calendar-plus"></i> Allocated today by {{ person.first_name|default:person.username }}</h2></div>
+  <div class="card-body-e2e">{% if given_today %}<ul class="mb-0 ps-3">{% for t in given_today %}<li><a href="{% url 'taskboard:detail' t.pk %}">{{ t.title }}</a> <span class="text-muted">→ {{ t.assigned_to }}</span></li>{% endfor %}</ul>
+    {% else %}<span class="text-danger"><i class="bi bi-exclamation-circle"></i> No task was allocated to the team today.</span>{% endif %}</div></div>
+<div class="card table-card mb-3" data-aos="fade-up"><div class="card-head"><h2><i class="bi bi-people"></i> Team members</h2></div>
+  <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Person</th><th>Open</th><th>Overdue</th><th>Waiting review</th><th>Done</th><th></th></tr></thead><tbody>
+  {% for w in workload %}<tr{% if member == w.user.pk|stringformat:"s" %} class="table-active"{% endif %}><td>{{ w.user }}{% if w.self %} <span class="badge bg-light text-dark border">own tasks</span>{% endif %}<div class="small text-muted">{{ w.user.get_role_display }}</div></td><td>{{ w.open }}</td><td>{% if w.overdue %}<span class="badge bg-danger">{{ w.overdue }}</span>{% else %}0{% endif %}</td><td>{% if w.review %}<span class="badge bg-warning text-dark">{{ w.review }}</span>{% else %}0{% endif %}</td><td>{{ w.done }}</td><td><a href="?member={{ w.user.pk }}">Show tasks</a></td></tr>{% endfor %}
+  </tbody></table></div></div>
+<form method="get" class="card filter-bar">{% if member %}<input type="hidden" name="member" value="{{ member }}">{% endif %}<div class="row g-2 align-items-end">
+  {% for f in filter_form %}<div class="col-6 col-md-3"><label class="form-label mb-1 small text-muted">{{ f.label }}</label>{{ f }}</div>{% endfor %}
+  <div class="col-auto d-flex gap-2"><button class="btn btn-primary" type="submit" data-no-loading><i class="bi bi-funnel"></i> Filter</button><a class="btn btn-outline-secondary" href="?">Reset</a></div>
+</div></form>
+<div class="card table-card" data-aos="fade-up">
+  {% if tasks %}
+  <div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Task</th><th>Allocated to</th><th>Allocated by</th><th>Priority</th><th>Due</th><th>Status</th><th style="width:130px">Progress</th></tr></thead>
+    <tbody>{% for t in tasks %}<tr>
+      <td><a href="{% url 'taskboard:detail' t.pk %}">{{ t.title }}</a></td><td>{{ t.assigned_to }}</td><td>{{ t.assigned_by }}</td><td>{{ t.get_priority_display }}</td>
+      <td>{% if t.due_date %}{{ t.due_date|date:"d M Y" }}{% if t.due_time %}, {{ t.due_time|time:"h:i A" }}{% endif %}{% if t.is_overdue %} <span class="badge bg-danger">overdue</span>{% endif %}{% else %}-{% endif %}</td>
+      <td><span class="badge bg-{% if t.status == 'DONE' %}success{% elif t.status == 'BLOCKED' %}danger{% elif t.status == 'SUBMITTED' %}warning text-dark{% elif t.status == 'IN_PROGRESS' %}info text-dark{% else %}secondary{% endif %}">{{ t.get_status_display }}</span></td>
+      <td><div class="task-progress {% if t.is_overdue %}overdue{% endif %}"><span style="width:{{ t.progress }}%"></span></div><div class="small text-muted">{{ t.progress }}%</div></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% include "partials/_pagination.html" %}
+  {% else %}<div class="empty-state"><i class="bi bi-inbox"></i>No tasks to show.</div>{% endif %}
+</div>
+{% endblock %}

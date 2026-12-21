@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  .pf { max-width: 980px; margin: 0 auto; }
+  .pf-card { background: #fff; border: 1px solid #e6e9ef; border-radius: 18px; box-shadow: 0 8px 28px rgba(15,23,42,.06); overflow: hidden; }
+  .pf-hero { display: flex; gap: 28px; padding: 26px 32px 24px; align-items: center; flex-wrap: wrap; }
+  .pf-ring { position: relative; width: 160px; height: 160px; border-radius: 50%; border: 4px solid #6dd8a6; padding: 7px; background: #fff; flex: none; }
+  .pf-pic { width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center; font-size: 2.8rem; font-weight: 700; color: #9d0c24;
+            background: linear-gradient(145deg, #fff, #f6e5e9) center/cover no-repeat; }
+  .pf-pic.has { background-image: var(--pic); }
+  .pf-cam { position: absolute; left: 4px; bottom: 4px; width: 36px; height: 36px; border-radius: 50%; border: 3px solid #fff; background: #0f172a; color: #fff; display: grid; place-items: center; cursor: pointer; transition: transform .15s; }
+  .pf-cam:hover { transform: scale(1.08); }
+  .pf-dot { position: absolute; right: 8px; bottom: 10px; width: 18px; height: 18px; border-radius: 50%; border: 3px solid #fff; background: #22c55e; }
+  .pf-id { flex: 1 1 280px; min-width: 0; }
+  .pf-id h1 { font-size: 1.65rem; margin: 0; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
+  .pf-sub { color: #64748b; margin: 2px 0 10px; overflow-wrap: anywhere; }
+  .pf-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: .78rem; font-weight: 600; margin: 0 6px 6px 0; background: #fdecef; color: #9d0c24; }
+  .pf-chip.green { background: #e6f7ee; color: #147a45; } .pf-chip.blue { background: #e8f0fe; color: #2f5fc4; } .pf-chip.grey { background: #f1f5f9; color: #475569; }
+  .pf-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .pf-btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #dfe3ea; background: #fff; color: #0f172a; border-radius: 10px; padding: 9px 16px; font-weight: 600; font-size: .9rem; text-decoration: none; cursor: pointer; }
+  .pf-btn:hover { background: #f8fafc; color: #0f172a; } .pf-btn.primary { background: #c8102e; border-color: #c8102e; color: #fff; } .pf-btn.primary:hover { background: #a60d26; color: #fff; }
+  .pf-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding: 0 32px 26px; }
+  .pf-stat { display: flex; align-items: center; gap: 14px; background: #f8fafc; border: 1px solid #eef1f5; border-radius: 14px; padding: 14px 16px; min-width: 0; }
+  .pf-stat i { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 1.15rem; flex: none; background: #fdecef; color: #c8102e; }
+  .pf-stat:nth-child(2) i { background: #e8f0fe; color: #2f5fc4; } .pf-stat:nth-child(3) i { background: #e6f7ee; color: #147a45; }
+  .pf-stat b { display: block; font-size: 1.45rem; line-height: 1.1; } .pf-stat span { font-size: .78rem; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .pf-tabs { display: flex; gap: 6px; padding: 0 24px; border-top: 1px solid #eef1f5; border-bottom: 1px solid #eef1f5; overflow-x: auto; scrollbar-width: none; background: #fcfcfd; }
+  .pf-tabs::-webkit-scrollbar { display: none; }
+  .pf-tabs button[hidden], .pf-pane[hidden] { display: none !important; }
+  .pf-tabs button { flex: none; background: none; border: 0; border-bottom: 3px solid transparent; padding: 15px 16px; font-weight: 600; font-size: .88rem; color: #64748b; white-space: nowrap; display: inline-flex; gap: 8px; align-items: center; }
+  .pf-tabs button:hover { color: #0f172a; } .pf-tabs button.active { color: #c8102e; border-bottom-color: #c8102e; }
+  .pf-pane { padding: 8px 32px 26px; scroll-margin-top: 130px; }
+  .pf-sec { font-size: .74rem; letter-spacing: .09em; text-transform: uppercase; color: #94a3b8; font-weight: 700; margin: 22px 0 6px; }
+  .pf-rows { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; }
+  .pf-row { display: flex; gap: 14px; align-items: flex-start; padding: 13px 0; border-bottom: 1px solid #f0f2f6; min-width: 0; }
+  .pf-row > i { width: 34px; height: 34px; border-radius: 10px; background: #f3f5f9; color: #64748b; display: grid; place-items: center; flex: none; }
+  .pf-row div { min-width: 0; } .pf-row small { display: block; font-size: .72rem; color: #94a3b8; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+  .pf-row span { display: block; font-weight: 600; color: #0f172a; overflow-wrap: anywhere; } .pf-row em { font-style: normal; font-weight: 500; color: #94a3b8; font-size: .85rem; }
+  .pf-note { margin: 14px 0 0; padding: 12px 14px; background: #f8fafc; border-radius: 10px; font-size: .84rem; color: #64748b; }
+  @media (max-width: 767px) {
+    .pf-hero { padding: 18px 18px 16px; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
+    .pf-ring { width: 130px; height: 130px; } .pf-id { flex: none; width: 100%; margin-top: 0; } .pf-id h1 { font-size: 1.35rem; }
+    .pf-actions { width: 100%; justify-content: center; margin-top: 0; } .pf-btn { flex: 1 1 140px; justify-content: center; }
+    .pf-stats { grid-template-columns: 1fr; gap: 10px; padding: 0 16px 20px; } .pf-stat { padding: 12px 14px; }
+    .pf-tabs { padding: 0 8px; } .pf-tabs button { padding: 14px 12px; }
+    .pf-pane { padding: 4px 18px 20px; } .pf-rows { grid-template-columns: 1fr; }
+  }
+</style>
+
+<div class="pf" data-aos="fade-up">
+ <div class="pf-card">
+  <div class="pf-hero">
+    <div class="pf-ring">
+      <div class="pf-pic {% if request.user.photo_id %}has{% endif %}" {% if request.user.photo_id %}style="--pic:url('{% url 'core:document' request.user.photo_id %}')"{% endif %}>{% if not request.user.photo_id %}{{ initials }}{% endif %}</div>
+      <form method="post" action="{% url 'accounts:profile_photo' %}" enctype="multipart/form-data">{% csrf_token %}
+        <label class="pf-cam" for="pf-photo" title="Change picture"><i class="bi bi-camera"></i></label>
+        <input type="file" id="pf-photo" name="photo" accept="image/png,image/jpeg" hidden onchange="this.form.submit()">
+      </form>
+      <span class="pf-dot"></span>
+    </div>
+    <div class="pf-id">
+      <h1>{{ request.user.get_full_name|default:request.user.username }}</h1>
+      <div class="pf-sub">{{ request.user.designation|default:request.user.get_role_display }} · E2E Solutions{% if request.user.employee_code %} · {{ request.user.employee_code }}{% endif %}</div>
+      <span class="pf-chip">{{ request.user.get_role_display }}</span>
+      {% for r in extra_roles %}<span class="pf-chip grey">{{ r }}</span>{% endfor %}
+      {% if request.user.team %}<span class="pf-chip blue"><i class="bi bi-diagram-3"></i> {{ request.user.team }}</span>{% endif %}
+      <span class="pf-chip green"><i class="bi bi-circle-fill" style="font-size:.5rem"></i> {{ request.user.get_employment_status_display }}</span>
+    </div>
+    <div class="pf-actions">
+      <button class="pf-btn primary" type="button" id="pf-edit-btn"><i class="bi bi-pencil-square"></i> Edit profile</button>
+      <a class="pf-btn" href="{% url 'accounts:password_change' %}"><i class="bi bi-key"></i> Password</a>
+    </div>
+  </div>
+  <div class="pf-stats">
+    <div class="pf-stat"><i class="bi bi-check2-circle"></i><div><b>{{ stats.done_tasks }}</b><span>Tasks completed</span></div></div>
+    <div class="pf-stat"><i class="bi bi-lightning-charge"></i><div><b>{{ stats.active_tasks }}</b><span>Active tasks</span></div></div>
+    <div class="pf-stat"><i class="bi bi-people"></i><div><b>{{ stats.team_size }}</b><span>Team size</span></div></div>
+  </div>
+
+  <div class="pf-tabs" role="tablist">
+    <button type="button" data-tab="overview" class="{% if not editing %}active{% endif %}"><i class="bi bi-person"></i> Overview</button>
+    <button type="button" data-tab="work"><i class="bi bi-briefcase"></i> Work</button>
+    <button type="button" data-tab="contact"><i class="bi bi-telephone"></i> Contact</button>
+    <button type="button" data-tab="account"><i class="bi bi-shield-lock"></i> Account</button>
+    <button type="button" data-tab="edit" id="pf-edit-tab" class="{% if editing %}active{% endif %}" {% if not editing %}hidden{% endif %}><i class="bi bi-pencil"></i> Edit</button>
+  </div>
+
+  <div class="pf-pane" data-pane="overview" {% if editing %}hidden{% endif %}>
+    <div class="pf-sec">Identity</div>
+    <div class="pf-rows">
+      <div class="pf-row"><i class="bi bi-person-badge"></i><div><small>Employee ID</small><span>{{ request.user.employee_code|default:"—" }}</span></div></div>
+      <div class="pf-row"><i class="bi bi-person"></i><div><small>Full name</small><span>{{ request.user.get_full_name|default:"—" }}</span></div></div>
+      <div class="pf-row"><i class="bi bi-at"></i><div><small>Username</small><span>{{ request.user.username }}</span></div></div>
+      <div class="pf-row"><i class="bi bi-cake2"></i><div><small>Date of birth</small><span>{{ request.user.date_of_birth|date:"d M Y"|default:"—" }}</span></div></div>
+    </div>
+    <div class="pf-sec">Position</div>
+    <div class="pf-rows">
+      <div class="pf-row"><i class="bi bi-award"></i><div><small>Role</small><span>{{ request.user.get_role_display }}</span></div></div>
+      <div class="pf-row"><i class="bi bi-briefcase"></i><div><small>Designation</small><span>{{ request.user.designation|default:"—" }}</span></div></div>
+      <div class="pf-row"><i class="bi bi-diagram-3"></i><div><small>Team</small><span>{{ request.user.team|default:"No team" }}</span></div></div>
+      <div class="pf-row"><i class="bi bi-layers"></i><div><small>Additional roles</small><span>{{ extra_roles|join:", "|default:"—" }}</span></div></div>
+      <div class="pf-row"><i class="bi bi-person-up"></i><div><small>Reporting person</small><span>{{ request.user.reports_to|default:"—" }}{% if request.user.reports_to %} <em>· {{ request.user.reports_to.get_role_display }}</em>{% endif %}</span></div></div>
+      <div class="pf-row"><i class="bi bi-people"></i><div><small>People reporting to me</small><span>{{ direct_reports }}</span></div></div>
+      <div class="pf-row"><i class="bi bi-calendar-check"></i><div><small>Joining date</small><span>{% if request.user.joining_date %}{{ request.user.joining_date|date:"d M Y" }}{% if tenure %} <em>· {{ tenure }}</em>{% endif %}{% else %}—{% endif %}</span></div></div>
+      <div class="pf-row"><i class="bi bi-activity"></i><div><small>Employment status</small><span>{{ request.user.get_employment_status_display }}</span></div></div>
+    </div>
+  </div>
+  <div class="pf-pane" data-pane="work" hidden>
+    <div class="pf-rows">
+      <div class="pf-row"><i class="bi bi-building"></i><div><small>Work mode</small><span>{{ request.user.get_work_mode_display }}</span></div></div>
+      <div class="pf-row"><i class="bi bi-fingerprint"></i><div><small>Attendance tracking</small><span>{% if request.user.track_attendance %}On{% else %}Off{% endif %}</span></div></div>
+      <div class="pf-row"><i class="bi bi-box-arrow-in-right"></i><div><small>Login time</small><span>{{ request.user.shift_start|time:"h:i A"|default:"Company working hours" }}</span></div></div>
+      <div class="pf-row"><i class="bi bi-box-arrow-right"></i><div><small>Logout time</small><span>{{ request.user.shift_end|time:"h:i A"|default:"Company working hours" }}</span></div></div>
+      <div class="pf-row"><i class="bi bi-hourglass-split"></i><div><small>Permission used this month</small><span>{{ permission_used|default:"—" }}</span></div></div>
+      <div class="pf-row"><i class="bi bi-list-task"></i><div><small>Tasks (active / completed)</small><span>{{ stats.active_tasks }} / {{ stats.done_tasks }}</span></div></div>
+    </div>
+    <div class="pf-note">Role, team, reporting person, shift and work mode are managed by the Founder / HR.</div>
+  </div>
+  <div class="pf-pane" data-pane="contact" hidden>
+    <div class="pf-rows">
+      <div class="pf-row"><i class="bi bi-envelope"></i><div><small>Email</small><span>{{ request.user.email|default:"—" }}</span></div></div>
+      <div class="pf-row"><i class="bi bi-telephone"></i><div><small>Phone</small><span>{{ request.user.phone|default:"—" }}</span></div></div>
+    </div>
+  </div>
+  <div class="pf-pane" data-pane="account" hidden>
+    <div class="pf-rows">
+      <div class="pf-row"><i class="bi bi-shield-check"></i><div><small>Account status</small><span>{{ request.user.get_approval_status_display }}{% if not request.user.is_active %} · inactive{% endif %}</span></div></div>
+      <div class="pf-row"><i class="bi bi-calendar-plus"></i><div><small>Account created</small><span>{{ request.user.date_joined|date:"d M Y" }}</span></div></div>
+      <div class="pf-row"><i class="bi bi-person-plus"></i><div><small>Created by</small><span>{{ request.user.created_by|default:"—" }}</span></div></div>
+      <div class="pf-row"><i class="bi bi-person-check"></i><div><small>Approved by</small><span>{% if request.user.approved_by %}{{ request.user.approved_by }}{% if request.user.approved_at %} <em>· {{ request.user.approved_at|date:"d M Y" }}</em>{% endif %}{% else %}—{% endif %}</span></div></div>
+      <div class="pf-row"><i class="bi bi-clock-history"></i><div><small>Last login</small><span>{{ request.user.last_login|date:"d M Y, h:i A"|default:"—" }}</span></div></div>
+      <div class="pf-row"><i class="bi bi-key"></i><div><small>Password</small><span><a href="{% url 'accounts:password_change' %}">Change password</a></span></div></div>
+    </div>
+  </div>
+  <div class="pf-pane" data-pane="edit" {% if not editing %}hidden{% endif %}>
+    <form method="post" class="pt-3" data-dirty-only novalidate>{% csrf_token %}
+      {% if form.non_field_errors %}<div class="danger-banner mb-3">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+      <div class="row g-3">{% for field in form %}<div class="col-12 col-md-6">{% include "partials/_field.html" %}</div>{% endfor %}</div>
+      <div class="d-flex gap-2 mt-4 flex-wrap"><button class="btn btn-primary" type="submit">Save changes</button><a class="btn btn-outline-secondary" href="{% url 'accounts:profile' %}">Cancel</a></div>
+    </form>
+  </div>
+ </div>
+</div>
+<script>
+(function () {
+  var tabs = document.querySelectorAll(".pf-tabs button"), panes = document.querySelectorAll("[data-pane]");
+  function show(name) {
+    tabs.forEach(function (b) { b.classList.toggle("active", b.dataset.tab === name); });
+    panes.forEach(function (p) { p.hidden = p.dataset.pane !== name; });
+  }
+  tabs.forEach(function (b) { b.addEventListener("click", function () { show(b.dataset.tab); b.scrollIntoView({ inline: "center", block: "nearest" }); }); });
+  function toForm() {
+    var pane = document.querySelector('[data-pane="edit"]');
+    pane.scrollIntoView({ behavior: "smooth", block: "start" });
+    var first = pane.querySelector("input:not([type=hidden]), textarea, select");
+    if (first) setTimeout(function () { try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); } }, 350);
+  }
+  document.getElementById("pf-edit-btn").addEventListener("click", function () { document.getElementById("pf-edit-tab").hidden = false; show("edit"); toForm(); });
+  {% if editing %}toForm();{% endif %}
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>{{ item.title }}</h1><p class="text-muted">{{ item.get_platform_display }} · {{ item.get_content_type_display }}{% if item.campaign %} · <a href="{% url 'marketing:campaign_detail' item.campaign_id %}">{{ item.campaign }}</a>{% endif %} · by {{ item.created_by }}</p></div>
+  <div class="actions">{{ item.status|badge:item.get_status_display }}{% if item.status == 'IN_REVIEW' %} <span class="badge bg-light text-dark border">waiting for {{ item.awaiting_label }}</span>{% endif %}
+    {% if can_edit %}<a class="btn btn-outline-secondary" href="{% url 'marketing:content_edit' item.pk %}"><i class="bi bi-pencil"></i> Edit</a>{% endif %}
+    {% if can_submit %}<form method="post" action="{% url 'marketing:content_submit' item.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit"><i class="bi bi-send"></i> Submit for approval</button></form>{% endif %}
+    {% if can_delete %}<form method="post" action="{% url 'marketing:content_delete' item.pk %}" data-confirm="Delete this content?">{% csrf_token %}<button class="btn btn-outline-danger" type="submit">Delete</button></form>{% endif %}</div></div>
+{% if item.revision_comments and item.status != 'APPROVED' and item.status != 'PUBLISHED' and item.status != 'SCHEDULED' %}<div class="alert alert-{% if item.status == 'REJECTED' %}danger{% else %}warning{% endif %}"><b>Feedback:</b> {{ item.revision_comments }}</div>{% endif %}
+{% if frozen and can_edit %}<div class="alert alert-info small">This content is locked by the approval process. Editing it cancels every approval and it must be approved again.</div>{% endif %}
+<div class="row g-3">
+  <div class="col-lg-7" data-aos="fade-up">
+    <div class="card mb-3"><div class="card-head"><h2>Creative</h2></div><div class="card-body-e2e">
+      <div class="row g-3">
+        {% for f in files %}{% if f.is_creative %}<div class="col-md-6"><div class="attach-item">
+          {% if f.kind == 'IMAGE' %}<a href="{% url 'marketing:file' f.pk %}" target="_blank" rel="noopener"><img class="attach-thumb" style="max-height:220px" src="{% url 'marketing:file' f.pk %}" alt="{{ f.original_name }}"></a>
+          {% elif f.kind == 'VIDEO' %}<video controls preload="metadata" style="width:100%;border-radius:8px" src="{% url 'marketing:file' f.pk %}"></video>
+          {% else %}<a href="{% url 'marketing:file' f.pk %}"><i class="bi bi-file-earmark-text fs-3"></i> {{ f.original_name }}</a>{% endif %}
+          <div class="small text-muted mt-1">{{ f.original_name|truncatechars:30 }} · {{ f.size|filesizeformat }}</div>
+          {% if can_edit %}<form method="post" action="{% url 'marketing:file_remove' item.pk f.pk %}" data-confirm="Remove this file? {% if frozen %}Approvals will be cancelled.{% endif %}">{% csrf_token %}<button class="btn btn-sm btn-link text-danger p-0" type="submit">Remove</button></form>{% endif %}
+        </div></div>{% endif %}{% empty %}<div class="text-muted">No creative uploaded yet.</div>{% endfor %}
+      </div>
+      {% if can_edit %}<hr><form method="post" action="{% url 'marketing:content_files' item.pk %}" enctype="multipart/form-data" class="row g-2 align-items-end">{% csrf_token %}
+        <div class="col-md-5"><label class="form-label small">{{ attach_form.creatives.label }}</label>{{ attach_form.creatives }}</div><div class="col-md-5"><label class="form-label small">{{ attach_form.documents.label }}</label>{{ attach_form.documents }}</div>
+        <div class="col-md-2"><button class="btn btn-outline-primary w-100" type="submit">Upload</button></div></form>{% endif %}
+    </div></div>
+    <div class="card mb-3"><div class="card-head"><h2>Caption &amp; details</h2></div><div class="card-body-e2e">
+      <p style="white-space:pre-wrap">{{ item.caption|default:"(no caption)" }}</p>
+      {% if item.hashtags %}<p class="text-primary">{{ item.hashtags }}</p>{% endif %}
+      <dl class="row small mb-0"><dt class="col-4">Target audience</dt><dd class="col-8">{{ item.target_audience|default:"-" }}</dd><dt class="col-4">Planned date</dt><dd class="col-8">{{ item.planned_date|date:"d M Y"|default:"-" }}</dd>
+        <dt class="col-4">Assigned to</dt><dd class="col-8">{{ item.assigned_to|default:"-" }}</dd>{% if item.description %}<dt class="col-4">Description</dt><dd class="col-8">{{ item.description|linebreaksbr }}</dd>{% endif %}
+        {% if item.published_url %}<dt class="col-4">Published URL</dt><dd class="col-8"><a href="{{ item.published_url }}" target="_blank" rel="noopener">{{ item.published_url|truncatechars:50 }}</a></dd>{% endif %}</dl>
+      {% for f in files %}{% if not f.is_creative %}<div class="small mt-2"><i class="bi bi-paperclip"></i> <a href="{% url 'marketing:file' f.pk %}">{{ f.original_name }}</a></div>{% endif %}{% endfor %}
+    </div></div>
+    {% if my_step %}<div class="card form-card mb-3 border-warning"><div class="card-head"><h2>Your decision - {{ my_step.get_stage_display }}</h2></div><div class="card-body-e2e">
+      {% url 'marketing:content_decide' item.pk my_step.pk as decide_url %}{% include "marketing/_decision.html" with decide_url=decide_url %}</div></div>{% endif %}
+  </div>
+  <div class="col-lg-5">
+    <div class="card mb-3" data-aos="fade-up"><div class="card-head"><h2>Approval chain{% if item.approval_round %} <span class="text-muted fs-6">round {{ item.approval_round }}</span>{% endif %}</h2></div><div class="card-body-e2e">
+      {% if current_steps %}{% include "marketing/_steps.html" with steps=current_steps %}{% else %}<div class="text-muted small">Not submitted yet. Chain: Team Lead → Marketing Team Lead → Manager → Founder (Manager and Founder are always mandatory).</div>{% endif %}
+      {% if fully_approved %}<div class="alert alert-success small mb-0"><i class="bi bi-patch-check-fill"></i> Fully approved - eligible to schedule and publish.</div>{% endif %}
+      {% for r, st in history %}<details class="mt-2"><summary class="small text-muted">Earlier round {{ r }}</summary>{% include "marketing/_steps.html" with steps=st %}</details>{% endfor %}
+    </div></div>
+    <div class="card mb-3" data-aos="fade-up"><div class="card-head"><h2>Publishing</h2></div><div class="card-body-e2e">
+      <div class="small mb-2"><i class="bi bi-plug"></i> {{ integration.label }}</div>
+      {% for r in records %}<div class="border rounded p-2 mb-2"><div class="d-flex justify-content-between"><b>{{ r.scheduled_for|date:"d M Y h:i A" }}</b><span class="badge bg-{% if r.status == 'PUBLISHED' %}success{% elif r.status == 'SCHEDULED' %}primary{% elif r.status == 'FAILED' %}danger{% else %}secondary{% endif %}">{{ r.get_status_display }}</span></div>
+        {% if r.status == 'PUBLISHED' %}<div class="small">Recorded {{ r.published_at|date:"d M h:i A" }} by {{ r.published_by }} ({{ r.get_method_display|default:r.method }}){% if r.published_url %} · <a href="{{ r.published_url }}" target="_blank" rel="noopener">link</a>{% endif %}{% if r.proof_id %} · <a href="{% url 'marketing:file' r.proof_id %}">proof</a>{% endif %}</div>{% endif %}
+        {% if r.failure_reason %}<div class="small text-danger">{{ r.failure_reason }}</div>{% endif %}
+        {% if can_publish and r.status == 'SCHEDULED' or can_publish and r.status == 'FAILED' %}
+        <form method="post" action="{% url 'marketing:publish_done' r.pk %}" enctype="multipart/form-data" class="mt-2">{% csrf_token %}<div class="row g-2"><div class="col-12">{{ published_form.published_url }}</div><div class="col-12">{{ published_form.proof }}</div><div class="col-12"><button class="btn btn-sm btn-success" type="submit">I published it - record it</button></div></div></form>
+        <form method="post" action="{% url 'marketing:publish_reschedule' r.pk %}" class="d-flex gap-1 mt-2">{% csrf_token %}{{ schedule_form.when }}<button class="btn btn-sm btn-outline-secondary" type="submit">Reschedule</button></form>
+        <div class="d-flex gap-2 mt-2">{% if r.status == 'SCHEDULED' %}<form method="post" action="{% url 'marketing:publish_failed' r.pk %}" class="d-flex gap-1">{% csrf_token %}<input class="form-control form-control-sm" name="reason" placeholder="Failure reason" required><button class="btn btn-sm btn-outline-danger" type="submit">Failed</button></form>{% endif %}
+        <form method="post" action="{% url 'marketing:publish_cancel' r.pk %}">{% csrf_token %}<button class="btn btn-sm btn-link text-muted" type="submit">Cancel</button></form></div>{% endif %}
+      </div>{% empty %}<div class="text-muted small mb-2">Not scheduled.</div>{% endfor %}
+      {% if can_publish and item.status == 'APPROVED' %}<form method="post" action="{% url 'marketing:publish_schedule' item.pk %}" class="d-flex gap-1">{% csrf_token %}{{ schedule_form.when }}<button class="btn btn-sm btn-primary" type="submit">Schedule</button></form>
+      {% elif item.status != 'APPROVED' and not records %}<div class="small text-muted">Only fully approved content can be scheduled or published.</div>{% endif %}
+    </div></div>
+    <div class="card" data-aos="fade-up"><div class="card-head"><h2>Activity</h2></div><ul class="list-group list-group-flush">{% for a in activities %}<li class="list-group-item small">{{ a.text }}<div class="text-muted">{{ a.created_at|date:"d M h:i A" }}</div></li>{% empty %}<li class="list-group-item text-muted small">No activity yet.</li>{% endfor %}</ul></div>
+  </div>
+</div>
+{% endblock %}

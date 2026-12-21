@@ -1,0 +1,17 @@
+{# Renders one Django form field with label, help text and errors. Usage: {% include "partials/_field.html" with field=form.name %} #}
+<div class="{% if field.errors %}is-invalid-field{% endif %}">
+  {% if field.field.widget.allow_multiple_selected and field.field.widget.input_type == "checkbox" %}
+    <label class="d-block">{{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}</label>
+    <div class="d-flex flex-wrap gap-3 mt-1 multi-check" data-multi-check><div class="form-check multi-check-all"><input type="checkbox" class="form-check-input" id="all_{{ field.auto_id }}" data-select-all> <label class="form-check-label" for="all_{{ field.auto_id }}">Select all</label></div>{% for c in field %}<div class="form-check form-check-inline m-0">{{ c.tag }} <label class="form-check-label" for="{{ c.id_for_label }}">{{ c.choice_label }}</label></div>{% endfor %}</div>
+  {% elif field.field.widget.input_type == "checkbox" %}
+    <div class="form-check">{{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+  {% elif field.field.widget.input_type == "radio" %}
+    <label class="d-block">{{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}</label>
+    <div class="d-flex flex-wrap gap-4 mt-1">{% for radio in field %}<div class="form-check">{{ radio.tag }} <label class="form-check-label" for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label></div>{% endfor %}</div>
+  {% else %}
+    <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}</label>
+    {{ field }}
+  {% endif %}
+  {% if field.help_text %}<div class="field-help">{{ field.help_text|safe }}</div>{% endif %}
+  {% for e in field.errors %}<div class="field-error"><i class="bi bi-exclamation-circle"></i> {{ e }}</div>{% endfor %}
+</div>

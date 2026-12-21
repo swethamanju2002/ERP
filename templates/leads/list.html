@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>Leads</h1><p class="text-muted">IT Training leads are students; IT Services leads are companies. Each has its own details and wording.</p></div>
+  <div class="actions">
+    <div class="btn-group"><button class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-plus-circle"></i> New lead</button>
+      <ul class="dropdown-menu dropdown-menu-end"><li><a class="dropdown-item" href="{% url 'leads:new' 'TRAINING' %}">IT Training lead (student)</a></li><li><a class="dropdown-item" href="{% url 'leads:new' 'SERVICES' %}">IT Services lead (company)</a></li></ul></div>
+    {% if can_import %}<a class="btn btn-outline-secondary" href="{% url 'leads:import' %}"><i class="bi bi-upload"></i> Upload sheet</a><a class="btn btn-outline-secondary" href="{% url 'leads:export' %}"><i class="bi bi-download"></i> CSV</a>{% endif %}</div></div>
+<form method="get" class="card filter-bar"><div class="row g-2 align-items-end">
+  {% for f in filter_form %}<div class="col-6 col-md-2"><label class="form-label mb-1 small text-muted">{{ f.label }}</label>{{ f }}</div>{% endfor %}
+  <div class="col-auto d-flex gap-2"><button class="btn btn-primary" type="submit" data-no-loading><i class="bi bi-funnel"></i> Filter</button><a class="btn btn-outline-secondary" href="?">Reset</a></div>
+</div></form>
+<form method="post" action="{% url 'leads:assign' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+<div class="card table-card" data-aos="fade-up">
+  {% if can_assign %}
+  <div class="bulk-bar d-flex flex-wrap gap-2 align-items-center p-3 border-bottom"><span class="small text-muted">With selected:</span>
+    <div style="min-width:220px">{{ bulk.target }}</div><button class="btn btn-sm btn-primary" name="mode" value="assign" type="submit">Assign</button>
+    {% if can_distribute %}<button class="btn btn-sm btn-outline-primary" name="mode" value="distribute" type="submit" title="Spread evenly, least-loaded person first"><i class="bi bi-diagram-3"></i> Distribute evenly</button>{% endif %}</div>
+  {% endif %}
+  {% if leads %}
+  <div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr>{% if can_assign %}<th style="width:34px"><input class="form-check-input" type="checkbox" onclick="document.querySelectorAll('.lead-check').forEach(c=>c.checked=this.checked)"></th>{% endif %}<th>Lead</th><th>Business</th><th>Interest</th><th>Stage</th><th>Owner</th><th>Follow-up</th></tr></thead>
+    <tbody>{% for l in leads %}<tr>
+      {% if can_assign %}<td>{% if l.is_open %}<input class="form-check-input lead-check" type="checkbox" name="ids" value="{{ l.pk }}">{% endif %}</td>{% endif %}
+      <td><a href="{% url 'leads:detail' l.pk %}">{{ l.name }}</a><div class="small text-muted">{{ l.phone }}{% if l.city %} · {{ l.city }}{% endif %}</div></td>
+      <td><span class="badge bg-{% if l.line == 'TRAINING' %}primary{% else %}dark{% endif %}">{{ l.get_line_display }}</span> {% if l.priority == 'HOT' %}<span class="badge bg-danger">Hot</span>{% endif %}</td>
+      <td class="small">{{ l.title_line|default:"-" }}</td>
+      <td>{{ l.status|badge:l.status_label }}</td>
+      <td class="small">{% if l.owner %}{{ l.owner }}{% elif l.team_lead %}<span class="text-muted">pool of {{ l.team_lead }}</span>{% else %}<span class="text-muted">unassigned</span>{% endif %}</td>
+      <td class="small">{% if l.next_follow_up and l.is_open %}<span class="{% if l.next_follow_up < today %}text-danger fw-bold{% endif %}">{{ l.next_follow_up|date:"d M" }}{% if l.next_follow_up < today %} late{% endif %}</span>{% elif l.is_open %}<span class="text-muted">not set</span>{% else %}-{% endif %}</td>
+    </tr>{% endfor %}</tbody></table></div>
+  {% include "partials/_pagination.html" %}
+  {% else %}<div class="empty-state"><i class="bi bi-inbox"></i>No leads match.</div>{% endif %}
+</div></form>
+{% endblock %}

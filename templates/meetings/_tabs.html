@@ -1,0 +1,7 @@
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+  <div class="btn-group" role="group">{% for key, label in tabs %}<a class="btn btn-sm {% if view == key %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?view={{ key }}{% if mtype %}&type={{ mtype }}{% endif %}{% if mine %}&mine=1{% endif %}">{{ label }}</a>{% endfor %}</div>
+  <form method="get" class="d-flex flex-wrap gap-2 ms-auto"><input type="hidden" name="view" value="{{ view }}">
+    <select class="form-select form-select-sm" name="type" style="width:auto"><option value="">All types</option>{% for k, l in types %}<option value="{{ k }}" {% if k == mtype %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+    <input class="form-control form-control-sm" style="width:160px" name="q" value="{{ q }}" placeholder="Search">
+    <div class="form-check d-flex align-items-center"><input class="form-check-input me-1" type="checkbox" name="mine" value="1" id="mine" {% if mine %}checked{% endif %}><label class="form-check-label small" for="mine">Mine</label></div>
+    <button class="btn btn-sm btn-outline-secondary" type="submit">Filter</button></form></div>

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div><h1>HR dashboard</h1><p class="text-muted">Live attendance for {{ today|date:"l, d F Y" }}.</p></div>
+  <div class="actions">
+    <a class="btn btn-primary" href="{% url 'hr:attendance' %}"><i class="bi bi-calendar-check"></i> Monthly attendance</a>
+    {% if can_pay %}<a class="btn btn-outline-secondary" href="{% url 'hr:payroll' %}"><i class="bi bi-receipt-cutoff"></i> Payroll</a>{% endif %}
+  </div>
+</div>
+{% include "partials/_cards.html" %}
+<div class="card mb-3" data-aos="fade-up">
+  <div class="card-head"><h2><i class="bi bi-person-lines-fill"></i> Interview coordination</h2>
+    <div class="d-flex gap-2"><a class="btn btn-sm btn-primary" href="{% url 'hr:interview_new' %}"><i class="bi bi-plus-circle"></i> Add candidate</a><a class="btn btn-sm btn-outline-secondary" href="{% url 'hr:interviews' %}">View all</a></div></div>
+  <div class="card-body-e2e">
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      {% for c in interview_chips %}<a class="btn btn-sm btn-outline-{% if c.code == 'SELECTED' %}success{% elif c.code == 'REJECTED' %}danger{% elif c.code == 'ON_HOLD' %}warning{% elif c.code == 'SCHEDULED' %}primary{% else %}secondary{% endif %}" href="{% url 'hr:interviews' %}?status={{ c.code }}">{{ c.label }} <span class="badge bg-light text-dark">{{ c.n }}</span></a>{% endfor %}
+    </div>
+    {% if interviews_next %}<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Upcoming interview</th><th>Position</th><th>When</th><th>Interviewer</th></tr></thead><tbody>
+      {% for i in interviews_next %}<tr><td><a href="{% url 'hr:interview_edit' i.pk %}">{{ i.name }}</a><div class="small text-muted">{{ i.phone }}</div></td><td>{{ i.position }}</td>
+        <td>{{ i.interview_at|date:"d M, h:i A" }}{% if i.is_today %} <span class="badge bg-warning text-dark">Today</span>{% endif %}<div class="small text-muted">{{ i.get_mode_display }}</div></td><td>{{ i.interviewer|default:"-" }}</td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<div class="text-muted">No interview is scheduled. Add a candidate and set the date to schedule one.</div>{% endif %}
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-xl-8" data-aos="fade-up"><div class="card table-card">
+    <div class="card-head"><h2>Today's board</h2></div>
+    <div class="table-responsive"><table class="table align-middle mb-0">
+      <thead><tr><th>Employee</th><th>Status</th><th>In</th><th>Out</th><th>Worked</th></tr></thead>
+      <tbody>
+      {% for b in board %}<tr>
+        <td><a href="{% url 'hr:employee_attendance' b.user.pk %}">{{ b.user }}</a><div class="small text-muted">{{ b.user.get_role_display }}</div></td>
+        <td><span class="badge {% if b.state == 'Checked in' %}bg-success{% elif b.state == 'On lunch' %}bg-warning text-dark{% elif b.state == 'Checked out' %}bg-primary{% elif b.state == 'On leave' %}bg-info text-dark{% elif b.state == 'Not checked in' %}bg-danger{% else %}bg-secondary{% endif %}">{{ b.state }}</span>{% if b.leave_note %} <span class="small text-muted">({{ b.leave_note }})</span>{% endif %}{% if b.late %} <span class="badge bg-warning text-dark">Late</span>{% endif %}</td>
+        <td>{% if b.first_in %}{{ b.first_in|time:"h:i A" }}{% else %}-{% endif %}</td><td>{% if b.last_out %}{{ b.last_out|time:"h:i A" }}{% else %}-{% endif %}</td><td>{{ b.worked }}</td>
+      </tr>{% empty %}<tr><td colspan="5" class="text-center text-muted py-4">No employees are tracked yet. Create users under Users, then they appear here.</td></tr>{% endfor %}
+      </tbody></table></div>
+  </div></div>
+  <div class="col-xl-4" data-aos="fade-up"><div class="card">
+    <div class="card-head"><h2>Pending requests</h2><a href="{% url 'hr:approvals' %}">My approvals</a></div>
+    <ul class="list-group list-group-flush">
+      {% for r in pending %}<li class="list-group-item"><a href="{% url 'hr:request_detail' r.pk %}">{{ r.user }}</a> <span class="text-muted">· {{ r.type_label }}</span><div class="small text-muted">{{ r.summary }}</div></li>
+      {% empty %}<li class="list-group-item text-muted">No pending requests.</li>{% endfor %}
+    </ul>
+  </div></div>
+</div>
+{% endblock %}

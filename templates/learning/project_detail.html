@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>{{ p.title }}</h1><p class="text-muted">{{ p.student.full_name }}{% if p.batch %} · {{ p.batch.name }}{% endif %} · version {{ p.version }} · first submitted {{ p.submissions.first.submitted_at|date:"d M Y" }}</p></div>
+  <div class="actions">{{ p.status|badge:p.get_status_display }}{% if p.completed_at %}<span class="small text-muted ms-2">Completed {{ p.completed_at|date:"d M Y" }}</span>{% endif %}</div></div>
+<div class="row g-3">
+  <div class="col-lg-7"><div class="card"><div class="card-head"><h2>Submissions</h2></div><div class="card-body-e2e">
+    {% for s in subs reversed %}<div class="mb-3 pb-3 border-bottom"><div class="d-flex justify-content-between"><b>Version {{ s.version }}</b><span class="small text-muted">{{ s.submitted_at|date:"d M Y h:i A" }}</span></div>
+      <p class="mb-1">{{ s.description|linebreaksbr }}</p>{% if s.notes %}<div class="small text-muted">Notes: {{ s.notes }}</div>{% endif %}
+      {% if s.file %}<a class="btn btn-sm btn-outline-primary mt-1" href="{% url 'learning:project_file' p.pk s.version %}"><i class="bi bi-download"></i> {{ s.original_name|default:"Download" }} ({{ s.size|filesizeformat }})</a>{% endif %}</div>{% endfor %}</div></div></div>
+  <div class="col-lg-5"><div class="card"><div class="card-head"><h2>Review history</h2></div><div class="card-body-e2e">
+    <ul class="timeline">{% for r in reviews %}<li class="{% if r.action == 'APPROVE' or r.action == 'COMPLETE' %}ok{% elif r.action == 'REJECT' %}bad{% endif %}"><b>{{ r.get_action_display }}</b> · {{ r.reviewer }}<div class="small text-muted">v{{ r.submission_version }} · {{ r.created_at|date:"d M Y h:i A" }}</div>{% if r.comment %}<div class="small">"{{ r.comment }}"</div>{% endif %}</li>
+      {% empty %}<li>Waiting for the trainer's review.</li>{% endfor %}</ul></div></div></div>
+</div>
+{% if is_trainer %}
+<div class="card form-card mt-3"><div class="card-head"><h2>Trainer review</h2></div><div class="card-body-e2e">
+  <form method="post" action="{% url 'learning:project_review' p.pk %}">{% csrf_token %}{{ review_form.comment }}
+    <div class="d-flex flex-wrap gap-2 mt-3">
+      {% if p.status == 'SUBMITTED' %}<button class="btn btn-success" name="action" value="approve">Approve</button><button class="btn btn-warning" name="action" value="changes">Request changes</button><button class="btn btn-outline-danger" name="action" value="reject" data-confirm-msg="Reject this project?">Reject</button>{% endif %}
+      {% if p.status == 'APPROVED' %}<button class="btn btn-primary" name="action" value="complete">Mark project completed</button>{% endif %}
+      <button class="btn btn-outline-secondary" name="action" value="comment">Add comment only</button></div>
+    <div class="form-text mt-2">Feedback is required when requesting changes or rejecting. Only trainers can mark a project completed.</div></form></div></div>
+{% endif %}
+{% if resubmit_form %}
+<div class="card form-card mt-3"><div class="card-head"><h2>Resubmit with your changes</h2></div><div class="card-body-e2e">
+  <form method="post" enctype="multipart/form-data" action="{% url 'learning:project_resubmit' p.pk %}">{% csrf_token %}
+    <div class="row g-3">{% for field in resubmit_form %}<div class="col-12">{% include "partials/_field.html" %}</div>{% endfor %}</div><button class="btn btn-primary mt-3" type="submit">Resubmit</button></form></div></div>
+{% elif is_owner and p.status == 'APPROVED' %}<div class="alert alert-info mt-3">Approved by your trainer. It becomes <b>Completed</b> only when your trainer marks it so.</div>{% endif %}
+{% endblock %}

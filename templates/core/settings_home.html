@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>Settings</h1><p class="text-muted">Business rules, document details, reminders and routing addresses. Every change is audit-logged.</p></div></div>
+<div class="row g-3">
+{% for slug, t, d in items %}
+  <div class="col-md-6"><a href="{% url 'core:settings_section' slug %}" class="card p-3 h-100 text-decoration-none text-reset"><h2 class="mb-1">{{ t }}</h2><p class="text-muted mb-0">{{ d }}</p></a></div>
+{% endfor %}
+</div>
+{% endblock %}

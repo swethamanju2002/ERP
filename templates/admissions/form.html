@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>{{ title }}</h1>
+  <p class="text-muted">Register the student, agree the fee, and record the initial payment you collected. The submission goes to the Manager, then the Founder. <b>A screenshot is not proof of receipt</b> - the amount counts as income only after verification.</p></div></div>
+<form method="post" enctype="multipart/form-data" novalidate id="admForm">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="danger-banner mb-3">{% for e in form.non_field_errors %}<div><i class="bi bi-x-octagon"></i> {{ e }}</div>{% endfor %}</div>{% endif %}
+  {% if form.errors and not form.non_field_errors %}<div class="danger-banner mb-3"><i class="bi bi-x-octagon"></i> Please fix the highlighted fields.</div>{% endif %}
+  <div class="row g-3">
+    <div class="col-lg-8">
+      <div class="card form-card wide"><div class="card-body-e2e">
+        <div class="section-title" style="margin-top:0">1 · Student</div>
+        <div class="row g-3">
+          <div class="col-md-6">{% include "partials/_field.html" with field=form.full_name %}</div>
+          <div class="col-md-6">{% include "partials/_field.html" with field=form.email %}</div>
+          <div class="col-md-6">{% include "partials/_field.html" with field=form.mobile %}</div>
+          <div class="col-md-6">{% include "partials/_field.html" with field=form.alt_mobile %}</div>
+        </div>
+        <div class="section-title">2 · Course &amp; fee</div>
+        <div class="row g-3">
+          <div class="col-md-6">{% include "partials/_field.html" with field=form.course %}</div>
+          <div class="col-md-6">{% include "partials/_field.html" with field=form.batch_name %}</div>
+          <div class="col-md-4">{% include "partials/_field.html" with field=form.admission_date %}</div>
+          <div class="col-md-4">{% include "partials/_field.html" with field=form.start_date %}</div>
+          <div class="col-md-4">{% include "partials/_field.html" with field=form.end_date %}</div>
+          <div class="col-md-6">{% include "partials/_field.html" with field=form.discount_amount %}</div>
+          <div class="col-md-6" id="discReasonWrap">{% include "partials/_field.html" with field=form.discount_reason %}</div>
+        </div>
+        <div class="section-title">3 · Initial payment received</div>
+        <div class="row g-3">
+          <div class="col-md-4">{% include "partials/_field.html" with field=form.initial_amount %}</div>
+          <div class="col-md-4">{% include "partials/_field.html" with field=form.payment_method %}</div>
+          <div class="col-md-4">{% include "partials/_field.html" with field=form.payment_date %}</div>
+          <div class="col-md-6">{% include "partials/_field.html" with field=form.payment_reference %}</div>
+          <div class="col-md-6">{% include "partials/_field.html" with field=form.payment_proof %}
+            {% if adm and adm.payment_proof_id %}<div class="field-help"><i class="bi bi-paperclip"></i> A proof is already attached - upload again only to replace it.</div>{% endif %}</div>
+        </div>
+        <div class="section-title">4 · EMI plan proposal</div>
+        <div class="mb-2">{% include "partials/_field.html" with field=form.emi_applicable %}</div>
+        <div class="row g-3" id="emiWrap">
+          <div class="col-md-4">{% include "partials/_field.html" with field=form.emi_installments %}</div>
+          <div class="col-md-4">{% include "partials/_field.html" with field=form.emi_frequency %}</div>
+          <div class="col-md-4">{% include "partials/_field.html" with field=form.emi_first_due %}</div>
+        </div>
+        <div class="section-title">5 · Notes</div>
+        {% include "partials/_field.html" with field=form.notes %}
+        <div class="d-flex flex-wrap gap-2 mt-4">
+          <button class="btn btn-primary" type="submit" name="action" value="submit"><i class="bi bi-send"></i> Submit for manager review</button>
+          <button class="btn btn-outline-secondary" type="submit" name="action" value="draft" data-no-loading>Save as draft</button>
+          <a class="btn btn-link" href="{% url 'admissions:list' %}">Cancel</a>
+        </div>
+      </div></div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card position-sticky" style="top:72px"><div class="card-head"><h2>Live summary</h2></div><div class="card-body-e2e">
+        <dl class="kv" style="grid-template-columns:130px 1fr">
+          <dt>Course fee</dt><dd id="sFee">-</dd>
+          <dt>Discount</dt><dd id="sDisc">-</dd>
+          <dt>Final fee</dt><dd id="sFinal">-</dd>
+          <dt>Initial claimed</dt><dd id="sInit">-</dd>
+          <dt>Balance</dt><dd id="sBal">-</dd>
+          <dt>EMI each (approx.)</dt><dd id="sEmi">-</dd>
+        </dl>
+        <div class="warn-banner mt-3 d-none" id="discWarn"><i class="bi bi-exclamation-triangle"></i> Discount is above the permitted <b>{{ max_discount }}%</b>. Give a reason - the Founder must explicitly authorize it.</div>
+        <p class="field-help mt-3 mb-0">Figures are indicative. The server recalculates everything with exact decimal arithmetic; EMI rounding differences are added to the last installment.</p>
+      </div></div>
+    </div>
+  </div>
+</form>
+{{ course_fees|json_script:"courseFees" }}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var fees = JSON.parse(document.getElementById("courseFees").textContent), maxPct = parseFloat("{{ max_discount }}") || 0;
+  var $ = function (n) { return document.getElementById("id_" + n); };
+  var R = function (v) { return "Rs. " + (isFinite(v) ? v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "-"); };
+  var stdFee = {{ adm.original_fee|default:"null" }};
+  function calc() {
+    var fee = $("course").value && fees[$("course").value] !== undefined ? parseFloat(fees[$("course").value]) : NaN;
+    if (stdFee !== null && "{{ adm.course_id|default:'' }}" === $("course").value) fee = stdFee;
+    var disc = parseFloat($("discount_amount").value) || 0, init = parseFloat($("initial_amount").value) || 0, fin = fee - disc, bal = fin - init;
+    document.getElementById("sFee").textContent = R(fee); document.getElementById("sDisc").textContent = R(disc);
+    document.getElementById("sFinal").textContent = R(fin); document.getElementById("sInit").textContent = R(init); document.getElementById("sBal").textContent = R(bal);
+    var n = parseInt($("emi_installments").value) || 0;
+    document.getElementById("sEmi").textContent = $("emi_applicable").checked && n > 0 && bal > 0 ? R(bal / n) + " × " + n : "-";
+    var over = fee > 0 && (disc / fee * 100) > maxPct;
+    document.getElementById("discWarn").classList.toggle("d-none", !over);
+    document.getElementById("discReasonWrap").style.opacity = over ? 1 : .6;
+    document.getElementById("emiWrap").style.opacity = $("emi_applicable").checked ? 1 : .45;
+    /* red * only where the field is actually required right now */
+    var star = window.e2eReqStar || function () {}, method = $("payment_method").value, emi = $("emi_applicable").checked;
+    star($("payment_method"), init > 0);
+    star($("payment_reference"), init > 0 && method !== "" && method !== "CASH");
+    star($("discount_reason"), over);
+    star($("emi_installments"), emi); star($("emi_first_due"), emi);
+  }
+  ["course", "discount_amount", "initial_amount", "emi_installments", "emi_applicable", "payment_method"].forEach(function (n) { var el = $(n); if (el) { el.addEventListener("input", calc); el.addEventListener("change", calc); } });
+  calc();
+})();
+</script>
+{% endblock %}

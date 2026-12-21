@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>Intern performance</h1><p class="text-muted">Automatic numbers from tasks and content, plus the quality rating and feedback from the Team Lead / Marketing Team Lead. Monthly score is out of 100.</p></div>
+  <form method="get" class="d-flex gap-2"><input class="form-control" type="month" name="month" value="{{ month_value }}"><button class="btn btn-outline-secondary" type="submit" data-no-loading>Show</button></form></div>
+<div class="card table-card" data-aos="fade-up"><div class="table-responsive"><table class="table align-middle mb-0">
+  <thead><tr><th>Intern</th><th>Assigned</th><th>Completed</th><th>Pending</th><th>Content</th><th>Revisions</th><th>On-time</th><th>Rating</th><th>Score</th><th></th></tr></thead><tbody>
+  {% for r in rows %}<tr><td>{{ r.user }}</td><td>{{ r.m.assigned }}</td><td>{{ r.m.completed }}</td><td>{{ r.m.pending }}</td><td>{{ r.m.content }}</td><td>{{ r.m.revisions }}</td><td>{% if r.m.punctuality is not None %}{{ r.m.punctuality }}%{% else %}-{% endif %}</td>
+    <td>{% if r.ev %}{{ r.ev.quality_rating }}/5{% else %}<span class="text-muted">not rated</span>{% endif %}</td><td>{% if r.ev %}<b>{{ r.ev.score }}</b>{% else %}-{% endif %}</td><td><a class="btn btn-sm btn-outline-primary" href="{% url 'marketing:intern_detail' r.user.pk %}?month={{ month_value }}">{% if r.ev %}Open{% else %}Evaluate{% endif %}</a></td></tr>
+  {% empty %}<tr><td colspan="10" class="text-center text-muted py-4">No interns in your scope. Interns need the role “Digital Marketing Intern” and (for Team Leads) “Reports to” set.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

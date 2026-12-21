@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Dashboard <small class="text-muted fs-6">IT Services</small></h1><p class="text-muted">Clients, project billing and instalments. Only <b>verified</b> money counts as received. Switch to IT Training (top bar) for student numbers.</p></div>
+  <div class="actions">
+    {% if user.role != "FINANCE" %}<a class="btn btn-primary" href="{% url 'admissions:client_create' %}"><i class="bi bi-building-add"></i> New client</a>{% endif %}
+    <a class="btn btn-outline-secondary" href="{% url 'admissions:client_list' %}"><i class="bi bi-briefcase"></i> All clients</a></div>
+</div>
+{% include "partials/_cards.html" %}
+<div class="row g-3">
+  {% if approver %}
+  <div class="col-12"><div class="card border-warning"><div class="card-head"><h2>Waiting for my approval</h2><a href="{% url 'admissions:client_list' %}?tab=waiting">Open list</a></div>
+    {% include "partials/_client_mini.html" with items=waiting empty="No clients are waiting for approval." %}</div></div>
+  {% elif waiting %}
+  <div class="col-12"><div class="card"><div class="card-head"><h2>My clients awaiting approval</h2></div>{% include "partials/_client_mini.html" with items=waiting empty="" %}</div></div>
+  {% endif %}
+  <div class="col-lg-8"><div class="card"><div class="card-head"><h2>Client collections</h2><small class="text-muted">Last 12 months, verified</small></div><div class="card-body-e2e"><div class="chart-box"><canvas id="cClientRecv"></canvas></div></div></div></div>
+  <div class="col-lg-4"><div class="card"><div class="card-head"><h2>Client revenue target</h2><a href="{% url 'targets:list' %}">Targets</a></div><div class="card-body-e2e">{% include "partials/_target_progress.html" %}</div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-head"><h2>Overdue instalments</h2><a href="{% url 'admissions:client_overdue' %}">All</a></div>{% include "partials/_inst_mini.html" with items=overdue empty="Nothing overdue." %}</div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-head"><h2>Due in next 14 days</h2><a href="{% url 'admissions:client_upcoming' %}">All</a></div>{% include "partials/_inst_mini.html" with items=upcoming empty="Nothing due soon." %}</div></div>
+  {% if to_verify %}
+  <div class="col-12"><div class="card"><div class="card-head"><h2>Payments waiting for verification</h2><a href="{% url 'admissions:client_payment_queue' %}">Open queue</a></div><div class="table-responsive"><table class="table mb-0 align-middle"><tbody>
+    {% for p in to_verify %}<tr><td><a href="{% url 'admissions:client_detail' p.client_id %}">{{ p.client.client_code }} {{ p.client.name }}</a><div class="small text-muted">{% if p.installment %}Instalment #{{ p.installment.number }}{% elif p.is_advance %}Advance{% else %}Payment{% endif %}</div></td><td class="text-end">{{ p.amount|inr }}</td><td>{{ p.get_method_display }} {{ p.reference }}</td><td class="text-end"><a href="{% url 'admissions:client_payment_queue' %}">Verify</a></td></tr>{% endfor %}</tbody></table></div></div></div>{% endif %}
+  {% if creator_rows %}
+  <div class="col-12"><div class="card"><div class="card-head"><h2>Client summary by creator</h2></div><div class="table-responsive"><table class="table mb-0"><thead><tr><th>Name</th><th class="text-end">Clients</th><th class="text-end">Project value</th><th class="text-end">Verified received</th><th class="text-end">Outstanding</th></tr></thead><tbody>
+    {% for r in creator_rows %}<tr><td>{{ r.user }}</td><td class="text-end">{{ r.clients }}</td><td class="text-end">{{ r.value|inr }}</td><td class="text-end">{{ r.received|inr }}</td><td class="text-end">{{ r.outstanding|inr }}</td></tr>{% endfor %}</tbody></table></div></div></div>{% endif %}
+  <div class="col-12"><div class="card"><div class="card-head"><h2>Recent clients</h2><a href="{% url 'admissions:client_list' %}">All clients</a></div>{% include "partials/_client_mini.html" with items=recent empty="No clients yet." %}</div></div>
+</div>
+{{ charts|json_script:"chart-data" }}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var d = JSON.parse(document.getElementById("chart-data").textContent), C = window.E2E_COLORS;
+  e2eChart("cClientRecv", { type: "bar", data: { labels: d.months, datasets: [{ label: "Verified client collections", data: d.received, backgroundColor: C.green }] },
+    options: { plugins: { tooltip: { callbacks: { label: function (c) { return " " + c.dataset.label + ": " + rupee(c.parsed.y); } } } } } });
+})();
+</script>
+{% endblock %}

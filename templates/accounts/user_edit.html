@@ -1,0 +1,11 @@
+{% extends "partials/form_page.html" %}
+{% block form_extra %}
+<div class="card form-card mt-3"><div class="card-head"><h2>Account actions</h2></div><div class="card-body-e2e">
+  <dl class="kv mb-3"><dt>Username</dt><dd>{{ target_user.username }}</dd><dt>Last login</dt><dd>{{ target_user.last_login|date:"d M Y h:i A"|default:"never" }}</dd></dl>
+  <form method="post" action="{% url 'accounts:user_reset_password' target_user.pk %}" data-confirm="Email a password reset link to {{ target_user.email }}?">{% csrf_token %}
+    <button class="btn btn-outline-primary"><i class="bi bi-key"></i> Email password reset link</button></form>
+  {% if can_delete and target_user.pk != request.user.pk %}<hr><form method="post" action="{% url 'accounts:user_delete' target_user.pk %}" data-confirm="Permanently delete {{ target_user.username }}? This cannot be undone. Users with records cannot be deleted - disable them instead.">{% csrf_token %}
+    <button class="btn btn-outline-danger"><i class="bi bi-trash"></i> Delete this user</button></form>{% endif %}
+  <p class="field-help mt-2">Passwords are never shown or stored in plain text. Role and status changes are written to the audit log.</p>
+</div></div>
+{% endblock %}

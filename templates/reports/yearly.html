@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>Yearly Financial Report</h1><p class="text-muted">{{ result.subtitle }} · financial year runs April–March. Cash basis, not an audited statement.</p></div>
+  <div class="actions"><form method="get" class="d-flex gap-2"><select class="form-select" name="fy">{% for y in years %}<option value="{{ y }}" {% if y == fy %}selected{% endif %}>FY {{ y }}-{{ y|add:1|stringformat:"d"|slice:"-2:" }}</option>{% endfor %}</select><button class="btn btn-outline-secondary" data-no-loading>Show</button></form>
+    <a class="btn btn-outline-secondary" href="{% url 'reports:report' 'annual_summary' %}?start={{ fy }}-04-01&format=xlsx"><i class="bi bi-file-earmark-excel"></i> Excel</a><a class="btn btn-outline-secondary" href="{% url 'reports:report' 'annual_summary' %}?start={{ fy }}-04-01&format=pdf"><i class="bi bi-file-earmark-pdf"></i> PDF</a></div></div>
+<div class="card mb-3"><div class="card-head"><h2>Income, expenses and net cash movement</h2></div><div class="card-body-e2e"><div class="chart-box"><canvas id="cYear"></canvas></div></div></div>
+<div class="card"><div class="table-responsive"><table class="table mb-0"><thead><tr>{% for h in result.headers %}<th>{{ h }}</th>{% endfor %}</tr></thead><tbody>
+  {% for r in result.rows %}<tr>{% for c in r %}<td class="{% if forloop.counter0 in money %}text-end{% endif %}">{% if forloop.counter0 in money %}{{ c|inr }}{% else %}{{ c }}{% endif %}</td>{% endfor %}</tr>{% endfor %}
+  <tr class="table-light fw-bold">{% for c in result.totals %}<td class="{% if forloop.counter0 in money %}text-end{% endif %}">{% if forloop.counter0 in money %}{{ c|inr }}{% else %}{{ c }}{% endif %}</td>{% endfor %}</tr></tbody></table></div></div>
+{% for n in result.notes %}<p class="field-help mt-2">{{ n }}</p>{% endfor %}
+{{ chart|json_script:"year-data" }}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () { var d = JSON.parse(document.getElementById("year-data").textContent), C = window.E2E_COLORS;
+  e2eChart("cYear", { data: { labels: d.labels, datasets: [{ type: "bar", label: "Verified income", data: d.income, backgroundColor: C.green }, { type: "bar", label: "Paid expenses", data: d.expenses, backgroundColor: C.red }, { type: "line", label: "Net cash movement", data: d.net, borderColor: C.ink, tension: .3 }] },
+    options: { plugins: { tooltip: { callbacks: { label: function (c) { return " " + c.dataset.label + ": " + rupee(c.parsed.y); } } } }, scales: { y: { beginAtZero: true } } } });
+})();
+</script>
+{% endblock %}

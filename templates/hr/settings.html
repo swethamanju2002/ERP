@@ -1,0 +1,29 @@
+{% extends "partials/form_page.html" %}
+{% block form_extra %}
+<div class="card form-card mt-3" data-aos="fade-up"><div class="card-head"><h2><i class="bi bi-geo-alt"></i> Office location</h2></div><div class="card-body-e2e">
+  <p class="small text-muted mb-2">{{ cfg.office_address }}</p>
+  {% if cfg.office_lat is None %}<div class="alert alert-warning small">The office location is <b>not set yet</b>, so check-in is currently <b>not</b> restricted by location. Stand inside the office, press the button below, then press <b>Save</b> above.</div>
+  {% else %}<div class="alert alert-success small">Check-in and check-out are limited to <b>{{ cfg.geofence_meters }} m</b> around {{ cfg.office_lat }}, {{ cfg.office_lng }}{% if not cfg.enforce_geofence %} (enforcement is switched off){% endif %}.</div>{% endif %}
+  <button type="button" class="btn btn-outline-primary" id="useHere"><i class="bi bi-crosshair"></i> Use my current location</button> <span class="small text-muted" id="useHereMsg"></span>
+  {% if cfg.office_lat is not None %}<a class="btn btn-outline-secondary ms-2" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query={{ cfg.office_lat }},{{ cfg.office_lng }}"><i class="bi bi-map"></i> Open in Google Maps</a>
+  <div class="ratio ratio-16x9 mt-3" style="max-width:640px"><iframe title="Office map" loading="lazy" src="https://maps.google.com/maps?q={{ cfg.office_lat }},{{ cfg.office_lng }}&z=18&output=embed"></iframe></div>{% endif %}
+  <p class="small text-muted mt-2 mb-0">The browser sends the phone / computer GPS position. Positions can be faked by determined people, so HR can also review every check-in's distance on the employee attendance page.</p>
+</div></div>
+<script>
+document.getElementById("useHere").addEventListener("click", function () {
+  var msg = document.getElementById("useHereMsg");
+  if (!navigator.geolocation) { msg.textContent = "This browser cannot read the location."; return; }
+  msg.textContent = "Reading your location...";
+  navigator.geolocation.getCurrentPosition(function (p) {
+    if (p.coords.accuracy > 150) {  // a laptop without GPS reports a city-level guess; saving that would put the office in the wrong place
+      msg.innerHTML = '<span class="text-danger">This device only knows its location to about ' + Math.round(p.coords.accuracy) + ' m, which is too rough to mark the office. Open this page on a phone while standing in the office, or copy the coordinates from Google Maps (right-click the office, click the numbers) and paste them into Office latitude / longitude above.</span>';
+      return;
+    }
+    document.getElementById("id_office_lat").value = p.coords.latitude.toFixed(6);
+    document.getElementById("id_office_lng").value = p.coords.longitude.toFixed(6);
+    ["id_office_lat", "id_office_lng"].forEach(function (id) { document.getElementById(id).dispatchEvent(new Event("input", { bubbles: true })); });  // wakes the Save button
+    msg.textContent = "Filled in (accuracy about " + Math.round(p.coords.accuracy) + " m). Press Save.";
+  }, function () { msg.textContent = "Location is blocked or unavailable. Click the location icon in the address bar and choose Allow (and switch on Windows Location), then press the button again."; }, { enableHighAccuracy: true, timeout: 20000 });
+});
+</script>
+{% endblock %}

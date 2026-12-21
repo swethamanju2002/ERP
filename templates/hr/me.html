@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{% if dashboard %}Welcome, {{ user.get_short_name|default:user.username }}{% else %}My attendance{% endif %}</h1>
+    <p class="text-muted">{{ state.date|date:"l, d F Y" }}{% if user.reports_to %} · Reports to {{ user.reports_to }}{% endif %}{% if shift %} · Working hours {{ shift.0|time:"h:i A" }}–{{ shift.1|time:"h:i A" }}{% endif %}</p></div>
+  <div class="actions">
+    <a class="btn btn-primary" href="{% url 'hr:request_new' 'LEAVE' %}"><i class="bi bi-calendar2-x"></i> Leave</a>
+    <a class="btn btn-outline-primary" href="{% url 'hr:request_new' 'PERMISSION' %}"><i class="bi bi-clock"></i> Permission</a>
+    <a class="btn btn-outline-primary" href="{% url 'hr:request_new' 'COMP_LEAVE' %}"><i class="bi bi-arrow-repeat"></i> Comp. leave</a>
+    <a class="btn btn-outline-primary" href="{% url 'hr:request_new' 'COMP_PERMISSION' %}"><i class="bi bi-arrow-repeat"></i> Comp. permission</a>
+    <a class="btn btn-outline-primary" href="{% url 'hr:request_new' 'WFH' %}"><i class="bi bi-house-door"></i> Work from home</a>
+    <a class="btn btn-outline-primary" href="{% url 'hr:onduty_new' %}"><i class="bi bi-briefcase"></i> On duty</a>
+  </div>
+</div>
+
+{% if not user.track_attendance %}
+  <div class="alert alert-info">Attendance is not tracked for your account, so check-in is disabled.</div>
+{% else %}
+<div class="row g-3 mb-4">
+  <div class="col-lg-4" data-aos="fade-up">
+    <div class="card clock-card st-{{ state.state }} h-100">
+      <div class="text-muted small mb-1">{% if state.state == 'LUNCH' %}Lunch break - {{ state.cfg.lunch_minutes }} min allowed{% elif state.working %}Working since {{ state.live_since|time:"h:i A" }}{% else %}Today's time{% endif %}</div>
+      {% if state.on_lunch %}
+      <div class="big-clock" data-lunch-clock data-since="{{ state.lunch_since_iso }}" data-limit="{{ state.lunch_limit_seconds }}">--:--</div>
+      <div class="small text-muted mt-1">Work clock paused at {{ state.base_seconds|hm }}</div>
+      {% else %}
+      <div class="big-clock" data-att-clock data-long data-base="{{ state.base_seconds }}" data-since="{{ state.live_since_iso }}">00:00:00</div>
+      {% endif %}
+      <div class="mt-3">{% include "hr/_clock_buttons.html" with s=state big=True %}</div>
+      {% if state.stale %}<div class="small text-danger mt-2">You did not check out earlier; that session closes automatically at the end of the working day. Use "Missed check-in/out" if the times are wrong.</div>{% endif %}
+      {% if state.sessions %}<div class="small text-muted mt-3">Today: {% for x in state.sessions %}{% if x.kind == 'LUNCH' %}<i class="bi bi-cup-hot"></i> {% endif %}{{ x.check_in|time:"h:i A" }}–{% if x.check_out %}{{ x.check_out|time:"h:i A" }}{% else %}now{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</div>{% endif %}
+      {% if state.attendance.is_late %}<div class="small text-warning mt-1"><i class="bi bi-alarm"></i> Marked late today ({{ state.attendance.late_minutes }} min after start)</div>{% endif %}
+      {% if state.on_duty %}<div class="small mt-2"><span class="badge bg-info text-dark"><i class="bi bi-briefcase"></i> On duty today</span> {{ state.duty_note }}</div>{% endif %}
+      {% if state.state == 'NONE' or state.state == 'OUT' %}
+      <details class="mt-3 text-start"><summary class="small text-muted" style="cursor:pointer"><i class="bi bi-briefcase"></i> Working away from the office? Check in as <b>On duty</b></summary>
+        <form method="post" action="{% url 'hr:check_in' %}" class="mt-2" data-no-loading data-geo>{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="mode" value="duty"><input type="hidden" name="lat"><input type="hidden" name="lng"><input type="hidden" name="acc">
+          <input class="form-control form-control-sm mb-2" name="duty_note" required minlength="3" maxlength="200" placeholder="Reason / place, e.g. Client visit - ABC Traders">
+          <button class="btn btn-sm btn-info" type="submit">Check in on duty</button><div class="form-text">Your reporting person and HR are told.</div></form></details>{% endif %}
+      {% if state.work_mode == 'WFH' %}<div class="small mt-2"><span class="badge bg-primary"><i class="bi bi-house-door"></i> Work from home</span> No location is captured today.</div>
+      {% elif state.fence_active %}<div class="small mt-2" data-office-distance data-lat="{{ cfg.office_lat }}" data-lng="{{ cfg.office_lng }}" data-radius="{{ cfg.geofence_meters }}"><i class="bi bi-geo-alt"></i> <span data-office-msg>Checking your distance from the office...</span></div>
+      {% else %}<div class="small text-muted mt-2"><i class="bi bi-geo-alt"></i> Office location is not set yet - check-in is not location-restricted.</div>{% endif %}
+      <div class="small text-muted mt-2">Forgot to check in/out? <a href="{% url 'hr:request_new' 'REGULARIZE' %}">Send a correction to HR</a>.</div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    {% include "partials/_cards.html" %}
+    <div class="card mt-3" data-aos="fade-up"><div class="card-body-e2e">
+      <form method="post" action="{% url 'hr:presence_set' %}" class="row g-2 align-items-end" data-presence-form>{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <div class="col-md-4"><label class="form-label small"><span class="pres-dot pres-{{ presence.status }}"></span> My status</label><select class="form-select" name="status">{% for code, label in presence_choices %}<option value="{{ code }}" {% if code == presence.status %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+        <div class="col-md-5"><label class="form-label small">Note</label><input class="form-control" name="note" maxlength="100" value="{{ presence.note }}" placeholder="optional"></div>
+        <div class="col-md-3"><button class="btn btn-outline-primary w-100" type="submit" disabled title="Change your status or note to update">Update</button></div></form>
+      
+<div class="small mt-2">
+    <a href="{% url 'hr:team_status' %}">
+        <i class="bi bi-people"></i> See everyone's status
+    </a>
+    {% if cfg.office_lat is not None %}
+        · <a target="_blank" rel="noopener"
+             href="https://www.google.com/maps/search/?api=1&query={{ cfg.office_lat }},{{ cfg.office_lng }}">
+            <i class="bi bi-map"></i> Office on Google Maps
+        </a>
+    {% endif %}
+</div>
+
+</div>
+{% endif %}
+
+{% if dashboard %}
+<div class="row g-3 mb-4">
+  <div class="col-md-4" data-aos="fade-up"><a class="card p-3 d-block text-decoration-none" href="{% url 'hr:approvals' %}"><div class="text-muted small">Waiting for my approval</div><div class="fs-3 fw-bold">{{ waiting_for_me }}</div></a></div>
+  <div class="col-md-4" data-aos="fade-up"><a class="card p-3 d-block text-decoration-none" href="{% url 'hr:requests' %}"><div class="text-muted small">My pending requests</div><div class="fs-3 fw-bold">{{ pending_requests }}</div></a></div>
+  <div class="col-md-4" data-aos="fade-up"><a class="card p-3 d-block text-decoration-none" href="{% url 'taskboard:mine' %}"><div class="text-muted small">My open tasks {% if task_counts.overdue %}<span class="badge bg-danger">{{ task_counts.overdue }} overdue</span>{% endif %}</div><div class="fs-3 fw-bold">{{ task_counts.open }}</div></a></div>
+</div>
+{% if upcoming_tasks %}
+<div class="card mb-4" data-aos="fade-up"><div class="card-head"><h2>My next tasks</h2><a href="{% url 'taskboard:mine' %}">All tasks</a></div>
+  <div class="table-responsive"><table class="table mb-0"><tbody>
+  {% for t in upcoming_tasks %}<tr><td><a href="{% url 'taskboard:detail' t.pk %}">{{ t.title }}</a></td><td>{{ t.get_priority_display }}</td><td>{% if t.due_date %}{{ t.due_date|date:"d M" }}{% if t.is_overdue %} <span class="badge bg-danger">overdue</span>{% endif %}{% else %}-{% endif %}</td><td style="width:160px"><div class="task-progress"><span style="width:{{ t.progress }}%"></span></div></td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% endif %}
+{% endif %}
+
+{% include "hr/_month.html" %}
+{% endblock %}

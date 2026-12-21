@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>Recording #{{ rec.pk }}</h1><p class="text-muted">{{ rec.lead }} · call on {{ rec.call_date|date:"d M Y" }} · uploaded by {{ rec.uploaded_by }} on {{ rec.uploaded_at|date:"d M Y h:i A" }}</p></div>
+  <div class="actions">{{ rec.status|badge:rec.get_status_display }}</div></div>
+<div class="card"><div class="card-body-e2e">
+  {% if rec.status == 'DELETED' %}<div class="alert alert-secondary mb-0">The original was deleted under the retention policy. It remains in the verified monthly archive ({{ rec.archive }}).</div>
+  {% else %}<audio controls preload="none" class="w-100 mb-3" src="{% url 'recordings:stream' rec.pk %}"></audio>
+  <a class="btn btn-outline-primary" href="{% url 'recordings:download' rec.pk %}"><i class="bi bi-download"></i> Download</a>{% endif %}
+  <dl class="row mt-3 mb-0"><dt class="col-sm-3">Lead</dt><dd class="col-sm-9"><a href="/leads/{{ rec.lead_id }}/">{{ rec.lead }}</a></dd>
+    <dt class="col-sm-3">Duration</dt><dd class="col-sm-9">{% if rec.duration_seconds %}{{ rec.duration_seconds|floatformat:0 }} s{% else %}-{% endif %}</dd>
+    <dt class="col-sm-3">File</dt><dd class="col-sm-9">{{ rec.original_name }} · {{ rec.size|filesizeformat }} · SHA-256 <code class="small">{{ rec.sha256|slice:":16" }}…</code></dd>
+    <dt class="col-sm-3">Consent</dt><dd class="col-sm-9">{% if rec.consent_confirmed %}Confirmed by uploader{% else %}-{% endif %}</dd>
+    {% if rec.notes %}<dt class="col-sm-3">Notes</dt><dd class="col-sm-9">{{ rec.notes }}</dd>{% endif %}
+    {% if rec.archive %}<dt class="col-sm-3">Archive</dt><dd class="col-sm-9">{{ rec.archive }} · {{ rec.get_status_display }}</dd>{% endif %}</dl>
+</div></div>
+{% if others %}<div class="card mt-3"><div class="card-head"><h2>Other recordings of this lead</h2></div><div class="card-body-e2e"><ul class="mb-0">{% for o in others %}<li><a href="{% url 'recordings:detail' o.pk %}">#{{ o.pk }} · {{ o.call_date|date:"d M Y" }} · {{ o.uploaded_by }}</a></li>{% endfor %}</ul></div></div>{% endif %}
+{% endblock %}

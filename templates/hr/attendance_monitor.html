@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Attendance monitor</h1><p class="text-muted">Every tracked employee for {{ month_label }}. Click a name for the day-by-day log.</p></div>
+  <div class="actions"><a class="btn btn-outline-secondary" href="?month={{ month_value }}&q={{ q|urlencode }}&role={{ role }}&export=csv"><i class="bi bi-download"></i> Export CSV</a></div>
+</div>
+<form method="get" class="card filter-bar"><div class="row g-2 align-items-end">
+  <div class="col-6 col-md-3"><label class="form-label mb-1 small text-muted">Month</label><input class="form-control" type="month" name="month" value="{{ month_value }}"></div>
+  <div class="col-6 col-md-3"><label class="form-label mb-1 small text-muted">Search</label><input class="form-control" name="q" value="{{ q }}" placeholder="Name, username or code"></div>
+  <div class="col-6 col-md-3"><label class="form-label mb-1 small text-muted">Role</label><select class="form-select" name="role"><option value="">All roles</option>{% for code, label in roles %}<option value="{{ code }}" {% if code == role %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+  <div class="col-auto d-flex gap-2"><button class="btn btn-primary" type="submit" data-no-loading><i class="bi bi-funnel"></i> Filter</button><a class="btn btn-outline-secondary" href="?">Reset</a></div>
+</div></form>
+<div class="card table-card" data-aos="fade-up">
+  {% if rows %}
+  <div class="matrix-wrap"><table class="matrix w-100">
+    <thead><tr><th class="name">Employee</th>{% for n in day_numbers %}<th>{{ n }}</th>{% endfor %}<th>Pres.</th><th>Leave</th><th title="Sick leave days">Sick</th><th>Abs.</th><th>Late</th><th>Hours</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="name"><a href="{% url 'hr:employee_attendance' r.user.pk %}?month={{ month_value }}">{{ r.user }}</a><div class="text-muted" style="font-size:.68rem">{{ r.user.get_role_display }}</div></td>
+        {% for d in r.days %}<td title="{{ d.date|date:'D d M' }}: {{ d.label }}">{{ d.code|pillcode }}</td>{% endfor %}
+        <td class="sum">{{ r.s.present|floatformat:"-1" }}</td><td class="sum">{{ r.s.leave|floatformat:"-1" }}</td><td class="sum">{{ r.s.sick_leave|floatformat:"-1" }}</td><td class="sum {% if r.s.absent %}text-danger{% endif %}">{{ r.s.absent|floatformat:"-1" }}</td>
+        <td class="sum">{{ r.s.late|floatformat:"-1" }}</td><td class="sum">{{ r.s.seconds|hm }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <div class="p-3 small text-muted d-flex flex-wrap gap-2">{% for code, label in legend.items %}{% if code %}<span>{{ code|pillcode }} {{ label }}</span>{% endif %}{% endfor %}</div>
+  {% else %}<div class="empty-state"><i class="bi bi-inbox"></i>No employees match.</div>{% endif %}
+</div>
+{% endblock %}

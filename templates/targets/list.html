@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>Targets</h1>
+  <p class="text-muted">Only verified, correctly classified collections count. When a target is <b>achieved</b> the team, Founder and Manager are emailed automatically; if it is still short {{ warning_days }} day(s) before the period ends, or is missed, a <b>warning</b> email goes to the same people.</p></div>
+  <div class="actions">
+    {% if can_manage %}<a class="btn btn-primary" href="{% url 'targets:create' %}"><i class="bi bi-plus-circle"></i> New target</a>
+    <form method="post" action="{% url 'targets:evaluate' %}" data-confirm="Evaluate all targets now and send any due emails?">{% csrf_token %}<button class="btn btn-outline-secondary"><i class="bi bi-envelope-check"></i> Evaluate &amp; send emails now</button></form>{% endif %}</div></div>
+<ul class="nav nav-pills mb-3">
+  <li class="nav-item"><a class="nav-link {% if show == 'current' %}active{% endif %}" href="?show=current">Current</a></li>
+  <li class="nav-item"><a class="nav-link {% if show == 'history' %}active{% endif %}" href="?show=history">History</a></li>
+  <li class="nav-item"><a class="nav-link {% if show == 'all' %}active{% endif %}" href="?show=all">All</a></li></ul>
+<div class="row g-3">
+{% for p in rows %}
+  <div class="col-lg-6" data-aos="fade-up"><div class="card h-100"><div class="card-body-e2e">
+    <div class="d-flex justify-content-between align-items-start"><div><h2 class="mb-0">{{ p.target.scope_label }}</h2>
+      <div class="text-muted small">{{ p.target.get_metric_display }}{% if p.target.course %} · {{ p.target.course }}{% endif %} · {{ p.target.get_period_type_display }} {{ p.target.period_start|date:"d M Y" }} – {{ p.target.period_end|date:"d M Y" }}</div></div>{{ p.status|badge }}</div>
+    <div class="d-flex justify-content-between mt-3"><div><div class="text-muted small">Actual (verified)</div><div class="fs-5 fw-bold">{{ p.fmt_actual }}</div></div><div class="text-end"><div class="text-muted small">Target</div><div class="fs-5 fw-bold">{{ p.fmt_target }}</div></div></div>
+    <div class="progress my-2" role="progressbar" aria-valuenow="{{ p.pct_bar }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar {{ p.status|pct_class }}" style="width: {{ p.pct_bar }}%"></div></div>
+    <div class="d-flex justify-content-between small text-muted"><span><b>{{ p.pct }}%</b> achieved</span><span>Remaining {{ p.fmt_remaining }}</span><span>{{ p.days_left }} day(s) left</span><span>≈ {{ p.fmt_daily }}/day</span></div>
+    {% if p.target.incentive_percent %}<div class="incentive-chip mt-2"><i class="bi bi-gift"></i> Incentive {{ p.target.incentive_percent|floatformat:"-2" }}% of revenue once {{ p.target.incentive_min_achievement|floatformat:"-1" }}% is reached{% if p.recipient %} → <b>{{ p.recipient }}</b>{% endif %}
+      · <b>{% if p.incentive_estimate %}earned so far {{ p.incentive_estimate|inr }}{% else %}not earned yet{% endif %}</b> <span class="text-muted">(added to salary when the period ends)</span></div>{% endif %}
+    <div class="small mt-2 text-muted">Emails: {% if p.target.achieved_notified_at %}<span class="text-success">achieved sent {{ p.target.achieved_notified_at|date:"d M" }}</span>{% elif p.target.missed_notified_at %}<span class="text-danger">missed warning sent {{ p.target.missed_notified_at|date:"d M" }}</span>{% elif p.target.warning_notified_at %}<span class="text-warning">warning sent {{ p.target.warning_notified_at|date:"d M" }}</span>{% else %}none sent yet{% endif %}</div>
+    {% if can_manage %}<div class="mt-3 d-flex gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'targets:edit' p.target.pk %}">Edit</a>
+      <form method="post" action="{% url 'targets:delete' p.target.pk %}" data-confirm="Delete this target?">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Delete</button></form></div>{% endif %}
+  </div></div></div>
+{% empty %}<div class="col-12"><div class="card"><div class="empty-state"><i class="bi bi-bullseye"></i>No targets here yet.{% if can_manage %} <a href="{% url 'targets:create' %}">Create one</a> to start tracking and automatic emails.{% endif %}</div></div></div>{% endfor %}
+</div>
+{% endblock %}

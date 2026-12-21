@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>My syllabus</h1><p class="text-muted">Topics covered so far and what is still pending.</p></div></div>
+{% for e in enrollments %}
+<div class="card table-card mb-3" data-aos="fade-up"><div class="card-head"><h2>{{ e.batch.course.name }} · {{ e.batch.name }}</h2><span class="text-muted small">{{ e.syllabus.done }}/{{ e.syllabus.total }} done · {{ e.syllabus.percent }}%</span></div>
+  <div class="px-3 pt-2"><div class="task-progress"><span style="width:{{ e.syllabus.percent }}%"></span></div></div>
+  <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>#</th><th>Topic</th><th>Status</th><th>Covered on</th><th>Note</th></tr></thead><tbody>
+  {% for r in e.syllabus.rows %}<tr><td>{{ forloop.counter }}</td><td>{{ r.topic.title }}</td>
+  <td><span class="badge bg-{% if r.status == 'COMPLETED' %}success{% elif r.status == 'IN_PROGRESS' %}info text-dark{% else %}secondary{% endif %}">{% if r.status == 'COMPLETED' %}Completed{% elif r.status == 'IN_PROGRESS' %}In progress{% else %}Pending{% endif %}</span></td>
+  <td>{% if r.covered_on %}{{ r.covered_on|date:"d M Y" }}{% else %}-{% endif %}</td><td class="small text-muted">{{ r.note }}</td></tr>
+  {% empty %}<tr><td colspan="5" class="text-center text-muted py-4">The syllabus for this course has not been added yet.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% empty %}<div class="card p-4 text-muted">You are not in a batch yet.</div>{% endfor %}
+{% endblock %}

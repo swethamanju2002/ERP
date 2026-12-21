@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>My attendance</h1><p class="text-muted">{{ month_label }}</p></div>
+  <div class="actions"><a class="btn btn-outline-secondary" href="?month={{ prev_month }}"><i class="bi bi-chevron-left"></i></a><a class="btn btn-outline-secondary" href="?"><i class="bi bi-calendar"></i> This month</a><a class="btn btn-outline-secondary" href="?month={{ next_month }}"><i class="bi bi-chevron-right"></i></a></div></div>
+{% for b in batches %}
+<div class="card table-card mb-3" data-aos="fade-up"><div class="card-head"><h2>{{ b.batch.course.name }} · {{ b.batch.name }}</h2>
+  <span class="text-muted small">Overall: <b>{% if b.attendance.percent is not None %}{{ b.attendance.percent }}%{% else %}-{% endif %}</b> · this month: {% if b.month.percent is not None %}{{ b.month.percent }}%{% else %}-{% endif %}</span></div>
+  {% if b.records %}<div class="table-responsive"><table class="table mb-0"><thead><tr><th>Date</th><th>Status</th></tr></thead><tbody>
+  {% for d, st in b.records %}<tr><td>{{ d|date:"D, d M Y" }}</td><td><span class="badge bg-{% if st == 'PRESENT' %}success{% elif st == 'LATE' %}warning text-dark{% elif st == 'ABSENT' %}danger{% else %}secondary{% endif %}">{{ st|title }}</span></td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<div class="empty-state"><i class="bi bi-inbox"></i>No attendance recorded this month.</div>{% endif %}
+</div>
+{% empty %}<div class="card p-4 text-muted">You are not in a batch yet.</div>{% endfor %}
+{% endblock %}

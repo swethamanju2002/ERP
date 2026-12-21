@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>{{ test.title }}</h1><p class="text-muted">{{ test.test_date|date:"d M Y" }} · {{ test.total_marks|floatformat:"-2" }} marks · {{ test.trainer }}{% if test.batch %} · {{ test.batch.name }}{% endif %}</p></div>
+  <div class="actions">{% if test.results_published %}<span class="badge bg-success">Results published {{ test.published_at|date:"d M h:i A" }}</span>
+    {% elif can_edit %}<form method="post" action="{% url 'learning:test_publish' test.pk %}" data-confirm="Publish results? Students will see their marks and feedback.">{% csrf_token %}<button class="btn btn-success" type="submit"><i class="bi bi-megaphone"></i> Publish results</button></form>{% endif %}</div></div>
+{% if test.description or test.instructions %}<div class="card mb-3"><div class="card-body-e2e">{% if test.description %}<p class="mb-1">{{ test.description|linebreaksbr }}</p>{% endif %}{% if test.instructions %}<div class="small text-muted"><b>Instructions:</b> {{ test.instructions|linebreaksbr }}</div>{% endif %}</div></div>{% endif %}
+<form method="post" action="{% url 'learning:test_save_marks' test.pk %}">{% csrf_token %}
+<div class="card table-card"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Student</th><th style="width:140px">Status</th><th style="width:120px">Marks / {{ test.total_marks|floatformat:"-2" }}</th><th>Feedback</th><th>History</th></tr></thead><tbody>
+{% for s in scores %}<tr><td>{{ s.student.full_name }}<div class="small text-muted">{{ s.student.student_id }}</div></td>
+  <td>{% if can_edit %}<select class="form-select form-select-sm" name="status_{{ s.pk }}">{% for code, label in statuses %}<option value="{{ code }}" {% if code == s.status %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>{% else %}{{ s.get_status_display }}{% endif %}</td>
+  <td>{% if can_edit %}<input class="form-control form-control-sm" name="marks_{{ s.pk }}" value="{{ s.marks|default_if_none:''|floatformat:'-2' }}" inputmode="decimal">{% else %}{{ s.marks|default_if_none:"-" }}{% endif %}</td>
+  <td>{% if can_edit %}<input class="form-control form-control-sm" name="feedback_{{ s.pk }}" value="{{ s.feedback }}" maxlength="500" placeholder="Feedback for the student">{% else %}{{ s.feedback|default:"-" }}{% endif %}</td>
+  <td class="small">{% with n=s.revisions.all|length %}{% if n %}<details><summary>{{ n }} change{{ n|pluralize }}</summary>{% for r in s.revisions.all %}<div class="text-muted">{{ r.changed_at|date:"d M h:i A" }} · {{ r.changed_by }} · {{ r.old_marks|default_if_none:"-" }} → {{ r.new_marks|default_if_none:"-" }}</div>{% endfor %}</details>{% else %}-{% endif %}{% endwith %}</td></tr>
+{% endfor %}</tbody></table></div></div>
+{% if can_edit %}<div class="mt-3"><button class="btn btn-primary" type="submit">Save marks &amp; feedback</button>{% if test.results_published %}<span class="small text-muted ms-2">Results are published - corrections are logged and the student is told.</span>{% endif %}</div>{% endif %}
+</form>
+{% endblock %}

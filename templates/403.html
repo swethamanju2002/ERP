@@ -1,0 +1,10 @@
+{% extends "base_auth.html" %}
+{% block title %}Access denied{% endblock %}
+{% block body %}
+<div class="text-center">
+  <div style="font-size:3rem;color:#c8102e"><i class="bi bi-shield-lock"></i></div>
+  <h1 class="mb-2">Access denied (403)</h1>
+  <p class="text-muted">Your role does not permit this page or record. If you believe this is a mistake, contact the Founder.</p>
+  <a class="btn btn-primary" href="/">Back to my dashboard</a>
+</div>
+{% endblock %}

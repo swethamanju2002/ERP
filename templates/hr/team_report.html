@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>Team performance report</h1><p class="text-muted">{{ label }} · {{ start|date:"d M" }} – {{ end|date:"d M Y" }}. Built from attendance, tasks and role activity.</p></div>
+  <div class="actions"><a class="btn btn-outline-secondary" href="?period={{ kind }}&date={{ prev|date:'Y-m-d' }}{% if lead %}&lead={{ lead }}{% endif %}"><i class="bi bi-chevron-left"></i></a>
+    <a class="btn btn-outline-secondary {% if is_current %}disabled{% endif %}" href="?period={{ kind }}&date={{ next|date:'Y-m-d' }}{% if lead %}&lead={{ lead }}{% endif %}"><i class="bi bi-chevron-right"></i></a>
+    <div class="dropdown d-inline-block"><button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown"><i class="bi bi-download"></i> Download</button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li><a class="dropdown-item" href="?period={{ kind }}&date={{ start|date:'Y-m-d' }}&export=csv{% if lead %}&lead={{ lead }}{% endif %}"><i class="bi bi-calendar-check"></i> Attendance &amp; performance (CSV)</a></li>
+        <li><a class="dropdown-item" href="?period={{ kind }}&date={{ start|date:'Y-m-d' }}&export=tasks{% if lead %}&lead={{ lead }}{% endif %}"><i class="bi bi-list-task"></i> Team tasks (CSV)</a></li>
+      </ul></div></div></div>
+<form method="get" class="card filter-bar"><div class="row g-2 align-items-end">
+  <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1">Report</label><select class="form-select" name="period"><option value="week" {% if kind == 'week' %}selected{% endif %}>Weekly</option><option value="month" {% if kind == 'month' %}selected{% endif %}>Monthly</option></select></div>
+  <div class="col-6 col-md-3"><label class="form-label small text-muted mb-1">Any date in the period</label><input class="form-control" type="date" name="date" value="{{ start|date:'Y-m-d' }}"></div>
+  {% if leads %}<div class="col-md-3"><label class="form-label small text-muted mb-1">Team lead</label><select class="form-select" name="lead"><option value="">Everyone</option>{% for l in leads %}<option value="{{ l.pk }}" {% if lead == l.pk|stringformat:'s' %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>{% endif %}
+  <div class="col-auto"><button class="btn btn-primary" type="submit">Show</button></div></div></form>
+{% include "partials/_cards.html" %}
+<div class="card table-card" data-aos="fade-up">{% if rows %}<div class="table-responsive"><table class="table align-middle mb-0"><thead><tr>
+  <th>Teammate</th><th class="text-end">Working days</th><th class="text-end">Present</th><th class="text-end">Leave</th><th class="text-end">Absent</th><th class="text-end">Late</th><th class="text-end">Hours</th><th class="text-end">WFH</th><th class="text-end">On duty</th><th class="text-end">Lunch over</th><th class="text-end">Attendance</th><th class="text-end">Tasks on time</th><th>Activity</th></tr></thead><tbody>
+  {% for r in rows %}<tr><td><a href="{% url 'hr:employee_attendance' r.user.pk %}">{{ r.user }}</a><div class="small text-muted">{{ r.user.get_role_display }}</div></td>
+    <td class="text-end">{{ r.working_days }}</td><td class="text-end">{{ r.present|floatformat:"-1" }}</td><td class="text-end">{{ r.leave|floatformat:"-1" }}{% if r.sick %}<div class="small text-muted">{{ r.sick|floatformat:"-1" }} sick</div>{% endif %}</td>
+    <td class="text-end {% if r.absent %}text-danger fw-semibold{% endif %}">{{ r.absent|floatformat:"-1" }}</td><td class="text-end">{{ r.late }}</td><td class="text-end">{{ r.hours }}</td><td class="text-end">{{ r.wfh }}</td><td class="text-end">{{ r.onduty }}</td><td class="text-end">{{ r.lunch_over }}</td>
+    <td class="text-end">{% if r.attendance_pct is not None %}{{ r.attendance_pct|floatformat:0 }}%{% else %}-{% endif %}</td>
+    <td class="text-end">{% if r.task_pct is not None %}{{ r.tasks.on_time }}/{{ r.tasks.due }} ({{ r.task_pct|floatformat:0 }}%){% else %}-{% endif %}{% if r.tasks.overdue %}<div class="small text-danger">{{ r.tasks.overdue }} overdue</div>{% endif %}</td>
+    <td class="small">{% for k, v in r.extra.items %}<span class="badge bg-light text-dark border">{{ k|status_label }} {{ v }}</span> {% empty %}-{% endfor %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<div class="empty-state"><i class="bi bi-people"></i>No teammates report to you yet. Set "Reports to" on their profile (HR → Employees) or make them members of your team.</div>{% endif %}</div>
+{% endblock %}

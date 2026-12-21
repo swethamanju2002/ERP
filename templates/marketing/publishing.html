@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>Publishing</h1><p class="text-muted">Only fully approved content appears here. Publishing is manual: after posting, record the published URL or upload proof. The ERP never claims auto-publishing unless a platform API is connected.</p></div></div>
+<div class="row g-3 mb-3">
+  {% for label, i in integrations %}<div class="col-6 col-md-3"><div class="card p-3 h-100"><div class="fw-semibold">{{ label }}</div><div class="small {% if i.configured %}text-success{% else %}text-muted{% endif %}"><i class="bi bi-plug"></i> {{ i.label }}</div></div></div>{% endfor %}
+</div>
+<div class="card table-card mb-3" data-aos="fade-up"><div class="card-head"><h2>Approved - ready to schedule ({{ ready|length }})</h2></div><div class="table-responsive"><table class="table align-middle mb-0"><tbody>
+  {% for c in ready %}<tr><td><a href="{% url 'marketing:content_detail' c.pk %}">{{ c.title }}</a><div class="small text-muted">{{ c.get_platform_display }} · {{ c.get_content_type_display }}</div></td><td class="small">{{ c.planned_date|date:"d M"|default:"-" }}</td><td class="text-end">{% if can_publish %}<a class="btn btn-sm btn-primary" href="{% url 'marketing:content_detail' c.pk %}">Schedule</a>{% endif %}</td></tr>
+  {% empty %}<tr><td class="text-center text-muted py-4">Nothing is waiting to be scheduled.</td></tr>{% endfor %}</tbody></table></div></div>
+<form method="get" class="card filter-bar"><div class="row g-2 align-items-end"><div class="col-6 col-md-3"><label class="form-label mb-1 small text-muted">Status</label><select class="form-select" name="status"><option value="">All</option>{% for code, label in statuses %}<option value="{{ code }}" {% if code == status %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div><div class="col-auto"><button class="btn btn-primary" type="submit" data-no-loading>Filter</button></div></div></form>
+<div class="card table-card" data-aos="fade-up"><div class="card-head"><h2>Publishing records</h2></div><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Content</th><th>Platform</th><th>Scheduled for</th><th>Status</th><th>Method</th><th>Proof</th></tr></thead><tbody>
+  {% for r in records %}<tr><td><a href="{% url 'marketing:content_detail' r.content_id %}">{{ r.content.title }}</a></td><td>{{ r.get_platform_display }}</td><td>{{ r.scheduled_for|date:"d M Y h:i A" }}</td><td>{{ r.status|badge:r.get_status_display }}</td><td>{{ r.method|title }}</td>
+    <td class="small">{% if r.published_url %}<a href="{{ r.published_url }}" target="_blank" rel="noopener">URL</a>{% endif %}{% if r.proof_id %} <a href="{% url 'marketing:file' r.proof_id %}">proof</a>{% endif %}{% if r.failure_reason %}<span class="text-danger">{{ r.failure_reason }}</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-center text-muted py-4">No publishing records.</td></tr>{% endfor %}</tbody></table></div>{% include "partials/_pagination.html" %}</div>
+{% endblock %}

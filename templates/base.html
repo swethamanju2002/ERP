@@ -1,0 +1,164 @@
+{% load static erp %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14171d">
+  <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="E2E ERP">
+  <link rel="manifest" href="{% static 'pwa/manifest.json' %}"><link rel="apple-touch-icon" href="{% static 'pwa/icon-180.png' %}">
+  <meta name="robots" content="noindex,nofollow">
+  <title>{% block title %}{{ title|default:"Dashboard" }}{% endblock %} · {{ org.org_name|default:"Errors2Experts ERP" }}</title>
+  <link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
+  <link href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}" rel="stylesheet">
+  <link href="{% static 'vendor/aos/aos.css' %}" rel="stylesheet">
+  <link href="{% static 'css/app.css' %}?v={{ asset_v }}" rel="stylesheet">
+  <style>
+/* IT Training / IT Services selector */
+.biz-switch { display: inline-flex; background: #eef0f4; border: 1px solid #dfe3ea; border-radius: 999px; padding: 3px; gap: 2px; margin-left: .25rem; }
+.biz-switch button { border: 0; background: transparent; color: #4a5160; font-weight: 600; font-size: .82rem; padding: .3rem .8rem; border-radius: 999px; display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; cursor: pointer; }
+.biz-switch button.on { background: #14171d; color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.biz-switch button:not(.on):hover { background: #fff; }
+.biz-switch-m { display: flex; margin: 8px 12px 0; }
+.biz-switch-m button { flex: 1; justify-content: center; padding: .45rem .5rem; font-size: .85rem; }
+.biz-switch-m button span { display: inline !important; }
+@media (max-width: 575.98px) { .biz-switch button { padding: .3rem .55rem; font-size: .75rem; } .biz-switch button span { display: none; } .biz-switch button.on span { display: inline; } }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+{% if user.is_authenticated %}
+<aside class="sidebar" id="sidebar" aria-label="Main navigation">
+  <button type="button" class="drawer-close d-lg-none" id="drawerClose" aria-label="Close menu"><i class="bi bi-x-lg"></i></button>
+  <div class="brand"><b><span style="color:#D02828">Errors</span><span class="brand-two" style="color:#F0C030">2</span><span style="color:#289830">Experts</span></b><small>IT Training &amp; IT Services · ERP</small></div>
+  {% if show_nav_filter %}<div class="nav-filter"><i class="bi bi-search"></i><input type="search" id="navFilter" placeholder="Search menu..." autocomplete="off" aria-label="Search menu"><button type="button" id="navFilterClear" class="d-none" aria-label="Clear"><i class="bi bi-x-lg"></i></button></div>{% endif %}
+  <nav>
+    {% for section, items in nav_sections.items %}
+      <div class="nav-section">{{ section }}</div>
+      {% for it in items %}
+        <a class="nav-link-e2e {% if it.active %}active{% endif %}" href="{{ it.url }}"><i class="bi bi-{{ it.icon }}"></i><span>{{ it.label }}</span></a>
+      {% endfor %}
+    {% endfor %}
+    {% if show_nav_filter %}<div class="nav-empty d-none" id="navEmpty">No menu item matches.</div>{% endif %}
+  </nav>
+</aside>
+{% if show_nav_filter %}<script>
+(function(){var box=document.getElementById("navFilter");if(!box)return;var nav=document.querySelector("#sidebar nav"),clear=document.getElementById("navFilterClear"),empty=document.getElementById("navEmpty");
+ var groups=[],cur=null;
+ Array.prototype.forEach.call(nav.children,function(el){
+   if(el.classList.contains("nav-section")){cur={head:el,links:[]};groups.push(cur);}
+   else if(el.classList.contains("nav-link-e2e")&&cur){cur.links.push(el);}
+ });
+ function run(){
+   var q=box.value.trim().toLowerCase(),shown=0;
+   clear.classList.toggle("d-none",!q);
+   groups.forEach(function(g){
+     var headHit=q&&g.head.textContent.toLowerCase().indexOf(q)>-1,any=false;
+     g.links.forEach(function(a){var hit=!q||headHit||a.textContent.toLowerCase().indexOf(q)>-1;a.classList.toggle("d-none",!hit);if(hit){any=true;shown++;}});
+     g.head.classList.toggle("d-none",!any);
+   });
+   empty.classList.toggle("d-none",!!shown||!q);
+ }
+ box.addEventListener("input",run);
+ box.addEventListener("keydown",function(e){
+   if(e.key==="Escape"){box.value="";run();}
+   if(e.key==="Enter"){var first=nav.querySelector("a.nav-link-e2e:not(.d-none)");if(first&&box.value.trim()){e.preventDefault();window.location=first.href;}}
+ });
+ clear.addEventListener("click",function(){box.value="";run();box.focus();});
+})();
+</script>{% endif %}
+<script>
+(function(){var sb=document.querySelector("#sidebar nav");if(!sb)return;var K="e2e.sidebar.scroll";
+ try{var v=sessionStorage.getItem(K);if(v!==null)sb.scrollTop=parseInt(v,10)||0;}catch(e){}
+ var a=sb.querySelector("a.active");
+ if(a){var r=a.getBoundingClientRect(),s=sb.getBoundingClientRect();
+   if(r.top<s.top+60||r.bottom>s.bottom-20)sb.scrollTop+=(r.top-s.top)-sb.clientHeight/2;}
+ function save(){try{sessionStorage.setItem(K,sb.scrollTop)}catch(e){}}
+ sb.addEventListener("scroll",save,{passive:true});window.addEventListener("pagehide",save);
+})();
+</script>
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<div class="main">
+  <header class="topbar">
+    <button class="btn btn-sm btn-outline-secondary d-lg-none" id="sidebarToggle" aria-label="Toggle navigation"><i class="bi bi-list"></i></button>
+    <div class="m-title d-lg-none">{{ title|default:"Dashboard" }}</div>
+    <div class="crumbs d-none d-lg-block">
+      <a href="{% url 'core:home' %}"><i class="bi bi-house"></i></a>
+      {% for label, url in breadcrumbs %} / <a href="{{ url }}">{{ label }}</a>{% endfor %}
+      {% if title and title != "Dashboard" %} / <span class="text-dark">{{ title }}</span>{% endif %}
+    </div>
+    {% if show_business_switch %}
+    <form method="post" action="{% url 'core:switch_business' %}" class="biz-switch d-none d-lg-inline-flex" aria-label="Switch business">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+      {% for key, label in business_choices %}<button type="submit" name="business" value="{{ key }}" class="{% if business == key %}on{% endif %}" {% if business == key %}aria-current="true"{% endif %}><i class="bi bi-{% if key == 'TRAINING' %}mortarboard{% else %}briefcase{% endif %}"></i><span>{{ label }}</span></button>{% endfor %}
+    </form>
+    {% endif %}
+    {% if att %}
+    <div class="att-widget st-{{ att.state }}" title="Today's attendance"{% if att.geo_watch %} data-geo-watch="{% url 'hr:geo_ping' %}"{% endif %}>
+      {% if att.on_lunch %}
+      <i class="bi bi-cup-hot"></i><span class="att-clock lunch" data-lunch-clock data-since="{{ att.lunch_since_iso }}" data-limit="{{ att.lunch_limit_seconds }}">--:--</span>
+      {% else %}
+      <i class="bi bi-stopwatch"></i><span class="att-clock" data-att-clock data-base="{{ att.base_seconds }}" data-since="{{ att.live_since_iso }}">0h 00m</span>
+      {% endif %}
+      {% include "hr/_clock_buttons.html" with s=att %}
+    </div>
+    {% endif %}
+    <div class="dropdown" data-notif-poll="{% url 'core:notifications_poll' %}">
+      <button class="btn btn-sm btn-light border position-relative bell-btn" data-bs-toggle="dropdown" aria-label="Notifications"><i class="bi bi-bell"></i>{% if unread_count %}<span class="bell-dot">{% if unread_count > 9 %}9+{% else %}{{ unread_count }}{% endif %}</span>{% endif %}</button>
+      <div class="dropdown-menu dropdown-menu-end p-0 notif-menu">
+        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom"><b>Notifications</b><span class="d-flex align-items-center gap-2"><button type="button" class="btn btn-sm btn-link p-0 notif-sound-toggle" title="Notification sound on/off" aria-label="Notification sound"><i class="bi bi-volume-up"></i></button><form method="post" action="{% url 'core:notifications_read_all' %}" class="d-inline" data-no-loading>{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-link btn-sm p-0 small" type="submit"><i class="bi bi-check2-all"></i> Mark all read</button></form><a class="small" href="{% url 'core:notifications' %}">See all</a></span></div>
+        <div class="px-3 py-1 border-bottom small"><button type="button" class="btn btn-link btn-sm p-0 d-none notif-push-btn" onclick="event.stopPropagation();"><i class="bi bi-phone-vibrate"></i> <span>Enable alerts on this device</span></button></div>
+        {% for n in recent_notifications %}<a class="dropdown-item notif-item" href="{% url 'core:notification_open' n.pk %}"><div class="fw-semibold small">{{ n.title }}</div><div class="small text-muted text-wrap">{{ n.message|truncatechars:90 }}</div><div class="text-muted" style="font-size:.68rem">{{ n.created_at|timesince }} ago</div></a>
+        {% empty %}<div class="px-3 py-3 small text-muted">You are all caught up.</div>{% endfor %}
+      </div>
+    </div>
+    {% if user.extra_roles %}<form method="post" action="{% url 'accounts:switch_role' %}" class="d-none d-lg-inline-flex align-items-center gap-1" title="You hold more than one role - choose the one you are working in">{% csrf_token %}
+      <i class="bi bi-person-badge"></i><select class="form-select form-select-sm role-switch" name="role" onchange="this.form.submit()">{% for code, label in role_options %}<option value="{{ code }}" {% if code == user.role %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></form>
+    {% else %}<span class="role-pill d-none d-lg-inline">{{ user.get_role_display }}</span>{% endif %}
+    <div class="dropdown">
+      <button class="btn btn-sm btn-light border dropdown-toggle user-btn" data-bs-toggle="dropdown" aria-label="Account"><i class="bi bi-person-circle"></i> <span class="user-name">{{ user.get_short_name|default:user.username }}</span></button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li class="d-lg-none px-3 py-2"><div class="fw-semibold">{{ user.get_full_name|default:user.username }}</div><div class="small text-muted">{{ user.get_role_display }}</div>
+          {% if user.extra_roles %}<form method="post" action="{% url 'accounts:switch_role' %}" class="mt-2">{% csrf_token %}<select class="form-select form-select-sm" name="role" onchange="this.form.submit()" aria-label="Switch role">{% for code, label in role_options %}<option value="{{ code }}" {% if code == user.role %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></form>{% endif %}</li>
+        <li class="d-lg-none"><hr class="dropdown-divider"></li>
+        <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="bi bi-person"></i> Profile settings</a></li>
+        <li><a class="dropdown-item" href="{% url 'accounts:password_change' %}"><i class="bi bi-key"></i> Change password</a></li>
+        <li><hr class="dropdown-divider"></li>
+        <li><form method="post" action="{% url 'accounts:logout' %}" data-no-loading>{% csrf_token %}<button class="dropdown-item text-danger" type="submit"><i class="bi bi-box-arrow-right"></i> Sign out</button></form></li>
+      </ul>
+    </div>
+  </header>
+    {% if show_business_switch %}
+    <form method="post" action="{% url 'core:switch_business' %}" class="biz-switch biz-switch-m d-lg-none" aria-label="Switch business (mobile)">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+      {% for key, label in business_choices %}<button type="submit" name="business" value="{{ key }}" class="{% if business == key %}on{% endif %}" {% if business == key %}aria-current="true"{% endif %}><i class="bi bi-{% if key == 'TRAINING' %}mortarboard{% else %}briefcase{% endif %}"></i><span>{{ label }}</span></button>{% endfor %}
+    </form>
+    {% endif %}
+  <main class="content">
+    {% if birthdays_today %}<div class="alert alert-success d-flex align-items-center gap-2 py-2" role="status"><i class="bi bi-cake2 fs-5"></i><div><b>Wish Happy Birthday Today!</b> {{ birthdays_today|join:", " }}</div></div>{% endif %}
+    {% if att.on_lunch %}<div id="lunch-alert" class="alert alert-warning d-none" role="alert" data-url="{% url 'hr:lunch_status' %}"></div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <nav class="bottom-nav d-lg-none" aria-label="Quick navigation">
+    {% for t in mobile_tabs %}<a href="{{ t.url }}" class="{% if t.active %}active{% endif %}"><i class="bi bi-{{ t.icon }}"></i><span>{{ t.label }}</span></a>{% endfor %}
+    <button type="button" id="bottomMenu" aria-label="Open menu"><i class="bi bi-grid-3x3-gap"></i><span>Menu</span></button>
+  </nav>
+  <div class="footer-note">{{ org.org_name|brand }} · Internal system - confidential. Authorised use only; all actions are logged.</div>
+</div>
+{% else %}
+  <main class="content">{% block public %}{% endblock %}</main>
+{% endif %}
+
+<div class="toast-container position-fixed top-0 end-0 p-3" style="z-index:2000">
+  {% for m in messages %}
+  <div class="toast align-items-center border-0 text-bg-{% if m.tags == 'error' %}danger{% elif m.tags == 'debug' %}secondary{% else %}{{ m.tags|default:'info' }}{% endif %}" role="alert" aria-live="assertive">
+    <div class="d-flex"><div class="toast-body">{{ m }}</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button></div>
+  </div>
+  {% endfor %}
+</div>
+
+<script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'vendor/aos/aos.js' %}"></script>
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
+<script src="{% static 'js/app.js' %}?v={{ asset_v }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

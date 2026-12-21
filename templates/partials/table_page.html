@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ title }}</h1>{% if subtitle %}<p class="text-muted">{{ subtitle }}</p>{% endif %}</div>
+  <div class="actions">
+    {% for a in actions %}<a class="btn {{ a.cls }}" href="{{ a.url }}">{% if a.icon %}<i class="bi bi-{{ a.icon }}"></i> {% endif %}{{ a.label }}</a>{% endfor %}
+  </div>
+</div>
+{% if tabs %}
+<ul class="nav nav-pills mb-3 flex-wrap gap-1">
+  {% for t in tabs %}<li class="nav-item"><a class="nav-link {% if t.active %}active{% endif %}" href="{{ t.url }}">{{ t.label }}</a></li>{% endfor %}
+</ul>
+{% endif %}
+{% block pre_table %}{% endblock %}
+{% if filter_form %}
+<form method="get" class="card filter-bar">
+  <div class="row g-2 align-items-end">
+    {% for f in filter_form %}
+      <div class="col-6 col-md-4 col-xl-3"><label class="form-label mb-1 small text-muted">{{ f.label }}</label>{{ f }}</div>
+    {% endfor %}
+    <div class="col-auto d-flex gap-2"><button class="btn btn-primary" type="submit" data-no-loading><i class="bi bi-funnel"></i> Filter</button><a class="btn btn-outline-secondary" href="?">Reset</a></div>
+  </div>
+</form>
+{% endif %}
+<div class="card table-card" data-aos="fade-up">
+  {% if rows %}
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr>{% for c in columns %}<th scope="col">{{ c }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for row in rows %}
+        <tr>
+        {% for c in row %}
+          <td class="{% if c.cls != 'post' %}{{ c.cls }}{% endif %}">
+            {% if c.cls == "post" and c.url %}
+              <form method="post" action="{{ c.url }}" class="d-inline" data-confirm="Run this action?">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-primary">{{ c.t }}</button></form>
+            {% elif c.badge %}{{ c.badge|badge:c.t }}
+            {% elif c.url %}<a href="{{ c.url }}">{{ c.t }}</a>
+            {% else %}{{ c.t }}{% endif %}
+          </td>
+        {% endfor %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if totals %}<div class="totals-bar">{% for label, value in totals %}<div><span>{{ label }}</span><b>{{ value }}</b></div>{% endfor %}</div>{% endif %}
+  {% include "partials/_pagination.html" %}
+  {% else %}
+  <div class="empty-state"><i class="bi bi-inbox"></i>{{ empty }}</div>
+  {% endif %}
+</div>
+{% endblock %}

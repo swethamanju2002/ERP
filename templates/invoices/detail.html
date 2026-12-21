@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ inv.get_doc_type_display }} <small class="text-muted fs-6">{{ inv.number|default:"Draft - not yet issued" }}</small></h1>
+    <p class="mb-0">{{ inv.status|badge:inv.get_status_display }}{% if inv.manually_edited %} <span class="badge bg-info status-badge">Manually edited</span>{% endif %}{% if inv.revision %} <span class="badge bg-secondary status-badge">Revision {{ inv.revision }}</span>{% endif %}
+      <span class="text-muted ms-2">for <a href="{% url 'admissions:detail' inv.admission_id %}">{{ inv.admission.student.student_id }} {{ inv.bill_to_name }}</a></span></p></div>
+  <div class="actions">
+    <a class="btn btn-outline-secondary" target="_blank" rel="noopener" href="{% url 'invoices:pdf' inv.pk %}"><i class="bi bi-file-earmark-pdf"></i> {% if inv.status == "DRAFT" %}Preview PDF{% else %}View PDF{% endif %}</a>
+    {% if inv.status != "DRAFT" %}<a class="btn btn-outline-secondary" href="{% url 'invoices:pdf' inv.pk %}?download=1"><i class="bi bi-download"></i> Download</a>{% endif %}
+    {% if can_edit %}<a class="btn btn-primary" href="{% url 'invoices:edit' inv.pk %}"><i class="bi bi-pencil-square"></i> Edit draft manually</a>{% endif %}
+  </div>
+</div>
+{% if inv.status == "DRAFT" %}<div class="warn-banner mb-3"><i class="bi bi-info-circle"></i> <b>Draft.</b> Generated automatically from the admission. You may edit line items, discount, tax and wording before the Founder's final approval; the Founder's approval issues this invoice (assigns the number, stores the PDF and emails the student).</div>{% endif %}
+{% if inv.correction_requested and inv.status == "ISSUED" %}<div class="warn-banner mb-3"><b>Correction requested:</b> {{ inv.correction_reason }}</div>{% endif %}
+{% if inv.status == "CANCELLED" %}<div class="danger-banner mb-3"><b>Cancelled</b> on {{ inv.cancelled_at|date:"d M Y" }} by {{ inv.cancelled_by }}: {{ inv.cancel_reason }}{% if revision %} · Replaced by <a href="{% url 'invoices:detail' revision.pk %}">{{ revision.number|default:"draft revision" }}</a>{% endif %}</div>{% endif %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-head"><h2>Line items</h2></div>
+      <div class="table-responsive"><table class="table mb-0"><thead><tr><th>#</th><th>Description</th><th class="text-end">Amount</th></tr></thead><tbody>
+        {% for it in items %}<tr><td>{{ forloop.counter }}</td><td>{{ it.description }}</td><td class="text-end">{{ it.amount|inr }}</td></tr>{% endfor %}</tbody></table></div>
+      <div class="card-body-e2e"><dl class="kv ms-auto" style="max-width:360px;grid-template-columns:1fr auto">
+        <dt>Subtotal</dt><dd class="text-end">{{ inv.subtotal|inr }}</dd><dt>Discount</dt><dd class="text-end">− {{ inv.discount|inr }}</dd>
+        {% if inv.tax_label %}<dt>{{ inv.tax_label }} @ {{ inv.tax_percent }}%</dt><dd class="text-end">{{ inv.tax_amount|inr }}</dd>{% endif %}
+        <dt><b>Total</b></dt><dd class="text-end"><b>{{ inv.total|inr }}</b></dd><dt>Received (verified)</dt><dd class="text-end">{{ inv.amount_received|inr }}</dd><dt>Balance</dt><dd class="text-end">{{ inv.balance|inr }}</dd></dl>
+      {% if not inv.tax_label %}<p class="field-help text-end mb-0">No tax is shown - tax is OFF until the Founder configures it in Payment &amp; Tax Settings.</p>{% endif %}</div></div>
+    <div class="card"><div class="card-head"><h2>Billing &amp; terms</h2></div><div class="card-body-e2e"><dl class="kv">
+      <dt>Billed to</dt><dd>{{ inv.bill_to_name }} · {{ inv.bill_to_email }}</dd><dt>Issue date</dt><dd>{{ inv.issue_date|date:"d M Y"|default:"-" }}</dd><dt>Payment</dt><dd>{{ inv.payment_method|default:"-" }} {{ inv.payment_reference }}</dd>
+      <dt>Status text</dt><dd>{{ inv.payment_status_text|default:"-" }}</dd><dt>Notes</dt><dd style="white-space:pre-line">{{ inv.notes|default:"-" }}</dd><dt>Terms</dt><dd style="white-space:pre-line">{{ inv.terms_text }}</dd>
+      {% if inv.edit_reason %}<dt>Edit reason</dt><dd>{{ inv.edit_reason }}</dd>{% endif %}{% if inv.pdf_sha256 %}<dt>PDF checksum</dt><dd class="small text-break">{{ inv.pdf_sha256 }}</dd>{% endif %}</dl></div></div>
+  </div>
+  <div class="col-lg-4">
+    {% if can_issue %}<div class="card mb-3 border-success"><div class="card-head"><h2>Issue invoice</h2></div><div class="card-body-e2e">
+      <p class="small text-muted">Normally the invoice is issued automatically when you give final approval to the admission. Use this only to issue a revision or an invoice you edited after approval.</p>
+      <form method="post" action="{% url 'invoices:action' inv.pk %}" data-confirm="Issue this invoice and email it to the student?">{% csrf_token %}<input type="hidden" name="do" value="issue"><button class="btn btn-success w-100">Issue &amp; email to student</button></form></div></div>{% endif %}
+    {% if can_reset %}<div class="card mb-3"><div class="card-body-e2e"><form method="post" action="{% url 'invoices:action' inv.pk %}" data-confirm="Discard your manual edits and rebuild from the admission data?">{% csrf_token %}<input type="hidden" name="do" value="reset"><button class="btn btn-sm btn-outline-secondary w-100">Discard manual edits (rebuild from admission)</button></form></div></div>{% endif %}
+    {% if can_revise %}<div class="card mb-3"><div class="card-head"><h2>Correct this invoice</h2></div><div class="card-body-e2e">
+      <form method="post" action="{% url 'invoices:action' inv.pk %}" data-confirm="Create an editable revision? The original stays valid until the revision is issued.">{% csrf_token %}<input type="hidden" name="do" value="revise">
+        <label for="rr">Reason for revision</label><input id="rr" name="reason" class="form-control mb-2" required><button class="btn btn-outline-primary w-100">Start revision (new draft)</button></form></div></div>{% endif %}
+    {% if can_request_correction %}<div class="card mb-3"><div class="card-head"><h2>Request correction</h2></div><div class="card-body-e2e">
+      <form method="post" action="{% url 'invoices:action' inv.pk %}">{% csrf_token %}<input type="hidden" name="do" value="correction"><label for="cq">What is wrong?</label><input id="cq" name="reason" class="form-control mb-2" required><button class="btn btn-outline-primary w-100">Send to Founder</button></form></div></div>{% endif %}
+    {% if can_cancel %}<div class="card mb-3"><div class="card-head"><h2>Cancel document</h2></div><div class="card-body-e2e">
+      <form method="post" action="{% url 'invoices:action' inv.pk %}" data-confirm="Cancel this issued document? This cannot be undone (the record is kept).">{% csrf_token %}<input type="hidden" name="do" value="cancel"><label for="cc">Reason</label><input id="cc" name="reason" class="form-control mb-2" required><button class="btn btn-outline-danger w-100">Cancel document</button></form></div></div>{% endif %}
+    {% if versions|length > 1 %}<div class="card mb-3"><div class="card-head"><h2>Version history</h2></div><div class="card-body-e2e"><ul class="list-unstyled mb-0">{% for v in versions %}<li><a href="{% url 'invoices:detail' v.pk %}">{{ v.number|default:"Draft revision" }}</a> {{ v.status|badge:v.get_status_display }}</li>{% endfor %}</ul></div></div>{% endif %}
+    <div class="card"><div class="card-head"><h2>History</h2></div><div class="card-body-e2e"><ul class="timeline mb-0">{% for h in history %}<li><b>{{ h.action|title }}</b> <span class="text-muted">{{ h.from_status|title }} → {{ h.to_status|title }}</span>{% if h.comment %}<div>“{{ h.comment }}”</div>{% endif %}<small>{{ h.actor_label }} · {{ h.created_at|date:"d M Y h:i A" }}</small></li>
+      {% empty %}<li><small class="text-muted">No actions yet.</small></li>{% endfor %}</ul></div></div>
+  </div>
+</div>
+{% endblock %}

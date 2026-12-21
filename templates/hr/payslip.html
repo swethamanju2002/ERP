@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>Payslip - {{ month_name }} {{ p.year }}</h1><p class="text-muted">{{ p.user }} · {{ p.user.employee_code }}{% if p.user.designation %} · {{ p.user.designation }}{% endif %}</p></div>
+  <div class="actions">{% if p.status == 'DRAFT' %}<span class="badge bg-secondary align-self-center">Draft</span>{% else %}<span class="badge bg-success align-self-center">Finalised</span>{% endif %}<button class="btn btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer"></i> Print</button></div></div>
+<div class="card" data-aos="fade-up"><div class="card-body-e2e">
+  <div class="row g-4">
+    <div class="col-md-6"><h3>Attendance</h3>
+      <table class="table table-sm mb-0"><tr><td>Days in month</td><td class="text-end">{{ p.days_in_month }}</td></tr><tr><td>Present days</td><td class="text-end">{{ p.present_days|floatformat:"-1" }}</td></tr>
+      <tr><td>Paid leave days</td><td class="text-end">{{ p.paid_leave_days|floatformat:"-1" }}</td></tr><tr><td>Loss-of-pay days</td><td class="text-end">{{ p.lop_days|floatformat:"-1" }}</td></tr><tr><td><b>Paid days</b></td><td class="text-end"><b>{{ p.paid_days|floatformat:"-1" }}</b></td></tr></table></div>
+    <div class="col-md-6"><h3>Earnings & deductions</h3>
+      <table class="table table-sm mb-0"><tr><td>Basic</td><td class="text-end">{{ p.basic|inr }}</td></tr><tr><td>HRA</td><td class="text-end">{{ p.hra|inr }}</td></tr><tr><td>Allowances</td><td class="text-end">{{ p.allowances|inr }}</td></tr>
+      <tr><td><b>Earned gross</b></td><td class="text-end"><b>{{ p.gross|inr }}</b></td></tr>{% if p.incentive %}<tr class="table-warning"><td>Sales incentive<div class="small text-muted">{{ p.incentive_note }}</div></td><td class="text-end">+ {{ p.incentive|inr }}</td></tr>{% endif %}<tr><td>PF</td><td class="text-end">- {{ p.pf_deduction|inr }}</td></tr><tr><td>Tax / TDS</td><td class="text-end">- {{ p.tax_deduction|inr }}</td></tr>
+      <tr><td>Other deductions</td><td class="text-end">- {{ p.other_deduction|inr }}</td></tr><tr class="table-success"><td><b>Net pay</b></td><td class="text-end"><b>{{ p.net|inr }}</b></td></tr></table></div>
+  </div></div></div>
+{% endblock %}

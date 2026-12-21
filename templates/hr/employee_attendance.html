@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ target }}</h1><p class="text-muted">{{ target.get_role_display }}{% if target.designation %} · {{ target.designation }}{% endif %}{% if target.employee_code %} · {{ target.employee_code }}{% endif %}{% if target.reports_to %} · Reports to {{ target.reports_to }}{% endif %}</p></div>
+</div>
+{% include "partials/_cards.html" %}
+{% include "hr/_month.html" %}
+{% if can_edit %}
+<div class="card form-card mb-4" data-aos="fade-up">
+  <div class="card-head"><h2>Correct a day (HR)</h2></div>
+  <div class="card-body-e2e">
+    <p class="small text-muted mb-2"><i class="bi bi-info-circle"></i> Today's date can be corrected only after this person has checked out for the day. Earlier dates can be corrected any time.</p>
+    <form method="post" action="{% url 'hr:attendance_edit' target.pk %}">{% csrf_token %}
+      <div class="row g-3 align-items-end">
+        <div class="col-md-2"><label class="form-label small">Date</label>{{ edit_form.date }}</div>
+        <div class="col-md-3"><label class="form-label small">Set as</label>{{ edit_form.status }}</div>
+        <div class="col-md-2"><label class="form-label small">Check-in (optional)</label>{{ edit_form.check_in }}</div>
+        <div class="col-md-2"><label class="form-label small">Check-out (optional)</label>{{ edit_form.check_out }}</div>
+        <div class="col-md-3"><label class="form-label small">Reason (audited)</label>{{ edit_form.reason }}</div>
+      </div>
+      <button class="btn btn-primary mt-3" type="submit">Save correction</button>
+      <span class="small text-muted ms-2">Giving both times replaces that day's check-in sessions.</span>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base_auth.html" %}
+{% block body %}
+<h1 class="mb-1">Sign in</h1>
+<p class="text-muted mb-4">Use the username and password created for you by the Founder or Manager. Students sign in here too.</p>
+<form method="post" novalidate class="form-card">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="danger-banner mb-3">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <div class="mb-3"><label for="{{ form.username.id_for_label }}">Username</label>{{ form.username }}</div>
+  <div class="mb-3"><label for="{{ form.password.id_for_label }}">Password</label>{{ form.password }}</div>
+  <button class="btn btn-primary w-100" type="submit">Sign in</button>
+  <div class="text-center mt-3"><a href="{% url 'accounts:password_reset' %}">Forgot your password?</a></div>
+</form>
+{% endblock %}

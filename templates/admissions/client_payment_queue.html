@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>Payment Verification <small class="text-muted fs-6">IT Services</small></h1>
+  <p class="text-muted">A screenshot proves nothing by itself. Confirm in the bank statement, cash book or UPI report that the money has actually arrived, then verify. Verified payments count as received and the receipt is emailed to the client. You cannot verify a payment you reported yourself.</p></div></div>
+{% for it in items %}
+<div class="card mb-3" data-aos="fade-up">
+  <div class="card-body-e2e"><div class="row g-3">
+    <div class="col-lg-5">
+      <div class="d-flex justify-content-between"><h2 class="mb-1">{{ it.p.amount|inr }}</h2>{{ it.p.status|badge:it.p.get_status_display }}</div>
+      <dl class="kv" style="grid-template-columns:120px 1fr">
+        <dt>Client</dt><dd><a href="{% url 'admissions:client_detail' it.p.client_id %}">{{ it.p.client.client_code }} {{ it.p.client.name }}</a></dd>
+        <dt>Type</dt><dd>{% if it.p.installment %}EMI instalment #{{ it.p.installment.number }}{% elif it.p.is_advance %}Advance payment{% else %}Project payment{% endif %}</dd>
+        <dt>Method</dt><dd>{{ it.p.get_method_display }}</dd><dt>Reference</dt><dd>{{ it.p.reference|default:"-" }}</dd>
+        <dt>Date received</dt><dd>{{ it.p.paid_on|date:"d M Y" }}</dd><dt>Reported by</dt><dd>{{ it.p.reported_by }} · {{ it.p.reported_at|date:"d M h:i A" }}</dd>
+        <dt>Proof</dt><dd>{% if it.p.proof_id %}<a target="_blank" rel="noopener" href="{% url 'core:document' it.p.proof_id %}"><i class="bi bi-paperclip"></i> View screenshot / proof</a>{% else %}none{% endif %}</dd></dl>
+      {% if it.dup %}<div class="danger-banner"><i class="bi bi-files"></i> This reference also appears on another payment record. Check for duplicates.</div>{% endif %}
+    </div>
+    <div class="col-lg-7">
+      <form method="post" action="{% url 'admissions:client_payment_decide' it.p.pk %}" data-confirm="Record this decision? Verifying counts the money as received and emails the receipt.">{% csrf_token %}
+        <label for="n{{ it.p.pk }}">Verification note <span class="text-muted fw-normal">(e.g. bank statement line; required to reject)</span></label>
+        <textarea id="n{{ it.p.pk }}" name="note" class="form-control mb-3" rows="3"></textarea>
+        <div class="d-flex gap-2">
+          <button class="btn btn-success" name="decision" value="verify" {% if it.own %}disabled{% endif %}><i class="bi bi-shield-check"></i> Money received - verify</button>
+          <button class="btn btn-outline-danger" name="decision" value="reject"><i class="bi bi-x-circle"></i> Reject</button>
+        </div>
+        {% if it.own %}<div class="field-help mt-2">You reported this payment, so someone else must verify it (separation of duties).</div>{% endif %}
+      </form>
+    </div>
+  </div></div>
+</div>
+{% empty %}
+<div class="card"><div class="empty-state"><i class="bi bi-shield-check"></i>No client payments are waiting for verification.</div></div>
+{% endfor %}
+{% endblock %}

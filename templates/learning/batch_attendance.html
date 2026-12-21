@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>Attendance - {{ batch.name }}</h1><p class="text-muted">{{ date|date:"l, d F Y" }}</p></div>
+  <form method="get" class="d-flex gap-2"><input class="form-control" type="date" name="date" value="{{ date|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"><button class="btn btn-outline-secondary" type="submit" data-no-loading>Go</button></form></div>
+<div class="card table-card" data-aos="fade-up">
+  <form method="post">{% csrf_token %}<input type="hidden" name="date" value="{{ date|date:'Y-m-d' }}">
+  <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Student</th>{% for code, label in statuses %}<th class="text-center">{{ label }}</th>{% endfor %}</tr></thead><tbody>
+  {% for m in members %}<tr><td>{{ m.student.full_name }}<div class="small text-muted">{{ m.student.student_id }}</div></td>
+    {% for code, label in statuses %}<td class="text-center"><input class="form-check-input" type="radio" name="status_{{ m.student_id }}" value="{{ code }}" {% if m.current == code %}checked{% elif not m.current and code == 'PRESENT' %}checked{% endif %}></td>{% endfor %}</tr>
+  {% empty %}<tr><td colspan="5" class="text-center text-muted py-4">No students in this batch.</td></tr>{% endfor %}</tbody></table></div>
+  {% if members %}<div class="p-3"><button class="btn btn-primary" type="submit">Save attendance</button></div>{% endif %}
+  </form></div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>{{ e.expense_id }} <small class="fs-6">{{ e.status|badge:e.get_status_display }} {{ e.payment_status|badge:e.get_payment_status_display }}</small></h1><p class="text-muted">{{ e.description }}</p></div>
+  <div class="actions">{% if can_edit %}<a class="btn btn-outline-primary" href="{% url 'finance:expense_edit' e.pk %}"><i class="bi bi-pencil-square"></i> Edit</a> {% endif %}<a class="btn btn-outline-secondary" href="{% url 'finance:expense_list' %}">Back to expenses</a></div></div>
+<div class="row g-3">
+  <div class="col-lg-8"><div class="card"><div class="card-head"><h2>Details</h2></div><div class="card-body-e2e"><dl class="kv">
+    <dt>Amount</dt><dd><b>{{ e.amount|inr }}</b></dd><dt>Date</dt><dd>{{ e.expense_date|date:"d M Y" }}</dd><dt>Category</dt><dd>{{ e.category }}</dd><dt>Expense for</dt><dd>{{ e.get_business_display }}</dd>
+    <dt>Payment method</dt><dd>{{ e.get_method_display }}</dd><dt>Paid by</dt><dd>{{ e.paid_by|default:"-" }}</dd><dt>Vendor / payee</dt><dd>{{ e.vendor|default:"-" }}</dd>
+    <dt>Reference</dt><dd>{{ e.reference|default:"-" }}</dd><dt>Reimbursable</dt><dd>{{ e.reimbursable|yesno:"Yes,No" }}</dd><dt>Submitted by</dt><dd>{{ e.submitted_by }} · {{ e.created_at|date:"d M Y h:i A" }}</dd>
+    <dt>Manager reviewer</dt><dd>{{ e.manager_reviewer|default:"-" }}</dd><dt>Approved by</dt><dd>{{ e.approved_by|default:"-" }} {% if e.approval_date %}· {{ e.approval_date|date:"d M Y" }}{% endif %}</dd>
+    <dt>Paid on</dt><dd>{{ e.paid_on|date:"d M Y"|default:"-" }}</dd><dt>Receipt</dt><dd>{% if e.receipt_id %}<a target="_blank" rel="noopener" href="{% url 'core:document' e.receipt_id %}"><i class="bi bi-paperclip"></i> View receipt</a>{% else %}none{% endif %}</dd>
+    {% if e.notes %}<dt>Notes</dt><dd style="white-space:pre-line">{{ e.notes }}</dd>{% endif %}</dl>
+    <p class="field-help mb-0">Only <b>paid</b> expenses count as cash outflow. Approved-but-unpaid and pending expenses are tracked separately.</p></div></div></div>
+  <div class="col-lg-4">
+    {% if can_decide %}<div class="card mb-3 border-warning"><div class="card-head"><h2>Your decision</h2></div><div class="card-body-e2e">
+      <form method="post" action="{% url 'finance:expense_action' e.pk %}" data-confirm="Record this decision?">{% csrf_token %}
+        <label for="ec">Comment <span class="text-muted fw-normal">(required to reject)</span></label><textarea id="ec" name="comment" class="form-control mb-3" rows="3"></textarea>
+        <div class="d-grid gap-2"><button class="btn btn-success" name="decision" value="approve">Approve</button><button class="btn btn-outline-danger" name="decision" value="reject">Reject</button></div></form></div></div>{% endif %}
+    {% if can_pay %}<div class="card mb-3 border-success"><div class="card-head"><h2>Record payment</h2></div><div class="card-body-e2e">
+      <p class="small text-muted">Confirm the money has actually left the account / cash box. This posts a cash outflow to the ledger.</p>
+      <form method="post" action="{% url 'finance:expense_action' e.pk %}" data-confirm="Mark this expense as paid and post the outflow?">{% csrf_token %}<button class="btn btn-success w-100" name="decision" value="pay">Mark as paid</button></form></div></div>{% endif %}
+    <div class="card"><div class="card-head"><h2>Approval history</h2></div><div class="card-body-e2e"><ul class="timeline mb-0">
+      {% for h in history %}<li class="{% if h.action == 'REJECT' %}rej{% endif %}"><b>{{ h.stage|title }} · {{ h.action|title }}</b>{% if h.comment %}<div>“{{ h.comment }}”</div>{% endif %}<small>{{ h.actor_label }} · {{ h.created_at|date:"d M Y h:i A" }}</small></li>
+      {% empty %}<li><small class="text-muted">No actions yet.</small></li>{% endfor %}</ul></div></div>
+  </div>
+</div>
+{% endblock %}

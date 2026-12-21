@@ -1,0 +1,12 @@
+{% load erp %}
+{% if page_obj.paginator.num_pages > 1 %}
+<nav class="d-flex justify-content-between align-items-center px-3 py-2 border-top" aria-label="Pagination">
+  <small class="text-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} · {{ page_obj.paginator.count }} records</small>
+  <ul class="pagination pagination-sm mb-0">
+    {% qs_without_page as q %}
+    {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?{{ q }}{% if q %}&{% endif %}page=1">«</a></li><li class="page-item"><a class="page-link" href="?{{ q }}{% if q %}&{% endif %}page={{ page_obj.previous_page_number }}">‹</a></li>{% endif %}
+    <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
+    {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?{{ q }}{% if q %}&{% endif %}page={{ page_obj.next_page_number }}">›</a></li><li class="page-item"><a class="page-link" href="?{{ q }}{% if q %}&{% endif %}page={{ page_obj.paginator.num_pages }}">»</a></li>{% endif %}
+  </ul>
+</nav>
+{% endif %}

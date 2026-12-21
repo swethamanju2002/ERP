@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>Asset library</h1><p class="text-muted">Logos, brand guidelines, creatives, banners and client assets in one place.</p></div>
+  <div class="actions"><button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#uploadModal"><i class="bi bi-upload"></i> Upload</button></div></div>
+<div class="d-flex flex-wrap gap-2 mb-3"><a class="btn btn-sm {% if not category %}btn-dark{% else %}btn-outline-secondary{% endif %}" href="?">All</a>
+  {% for code, label in categories %}<a class="btn btn-sm {% if category == code %}btn-dark{% else %}btn-outline-secondary{% endif %}" href="?category={{ code }}">{{ label }} <span class="badge bg-light text-dark">{{ counts|get_item:code|default:0 }}</span></a>{% endfor %}</div>
+<form method="get" class="mb-3"><input type="hidden" name="category" value="{{ category }}"><div class="input-group" style="max-width:420px"><input class="form-control" name="q" value="{{ q }}" placeholder="Search by name or campaign"><button class="btn btn-outline-secondary" type="submit" data-no-loading>Search</button></div></form>
+<div class="row g-3">
+  {% for f in files %}<div class="col-6 col-md-4 col-xl-3" data-aos="fade-up"><div class="card h-100 asset-card">
+    <div class="asset-preview">{% if f.kind == 'IMAGE' %}<img src="{% url 'marketing:file' f.pk %}" alt="{{ f.original_name }}" loading="lazy">{% elif f.kind == 'VIDEO' %}<video controls preload="metadata" src="{% url 'marketing:file' f.pk %}"></video>{% else %}<a href="{% url 'marketing:file' f.pk %}"><i class="bi bi-file-earmark-text"></i></a>{% endif %}</div>
+    <div class="p-2"><div class="fw-semibold small text-truncate">{{ f.title|default:f.original_name }}</div><div class="small text-muted">{{ f.get_library_category_display }}{% if f.campaign %} · {{ f.campaign }}{% endif %}</div>
+      <div class="small text-muted">{{ f.uploaded_by }} · {{ f.created_at|date:"d M Y" }} · {{ f.size|filesizeformat }}</div>
+      <div class="d-flex justify-content-between mt-1"><a class="small" href="{% url 'marketing:file' f.pk %}" target="_blank" rel="noopener">Open</a>
+        <form method="post" action="{% url 'marketing:library_delete' f.pk %}" data-confirm="Delete this asset?">{% csrf_token %}<button class="btn btn-link btn-sm text-danger p-0" type="submit">Delete</button></form></div></div></div></div>
+  {% empty %}<div class="col-12"><div class="empty-state"><i class="bi bi-folder2-open"></i>No assets yet.</div></div>{% endfor %}
+</div>
+{% include "partials/_pagination.html" %}
+<div class="modal fade" id="uploadModal" tabindex="-1"><div class="modal-dialog"><form method="post" action="{% url 'marketing:library_upload' %}" enctype="multipart/form-data" class="modal-content">{% csrf_token %}
+  <div class="modal-header"><h5 class="modal-title">Upload to library</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body"><div class="mb-3"><label class="form-label small">{{ upload_form.category.label }}</label>{{ upload_form.category }}</div><div class="mb-3"><label class="form-label small">Title (optional)</label>{{ upload_form.title }}</div>
+    <div class="mb-3"><label class="form-label small">Campaign (optional)</label>{{ upload_form.campaign }}</div><div class="mb-3"><label class="form-label small">Files</label>{{ upload_form.files }}<div class="form-text">Images up to 15 MB, videos up to 150 MB, documents up to 25 MB.</div></div></div>
+  <div class="modal-footer"><button class="btn btn-primary" type="submit">Upload</button></div></form></div></div>
+{% endblock %}

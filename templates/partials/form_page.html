@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>{{ title }}</h1>{% if help_text %}<p class="text-muted">{{ help_text }}</p>{% endif %}</div></div>
+<div class="card form-card" data-aos="fade-up">
+  <div class="card-body-e2e">
+    <form method="post" {% if is_edit %}data-dirty-only{% endif %} {% if multipart %}enctype="multipart/form-data"{% endif %} novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="danger-banner mb-3">{% for e in form.non_field_errors %}<div><i class="bi bi-x-octagon"></i> {{ e }}</div>{% endfor %}</div>{% endif %}
+      {% if lop_warning %}<div class="alert alert-warning d-flex gap-2 align-items-start mb-3" role="alert"><i class="bi bi-exclamation-triangle-fill"></i><div><strong>Loss of Pay warning.</strong> {{ lop_warning }}</div></div>{% endif %}
+      {% block form_top %}{% endblock %}
+      <div class="row g-3">
+        {% for field in form %}
+          {% if field.is_hidden %}{{ field }}{% else %}
+          <div class="{% if field.field.widget.attrs.rows or field.name == 'notes' or field.name == 'description' %}col-12{% else %}col-md-6{% endif %}">{% include "partials/_field.html" %}</div>
+          {% endif %}
+        {% endfor %}
+      </div>
+      <div class="d-flex gap-2 mt-4">
+        <button class="btn btn-primary" type="submit">{{ submit|default:"Save" }}</button>
+        {% if cancel_url %}<a class="btn btn-outline-secondary" href="{{ cancel_url }}">Cancel</a>{% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+{% block form_extra %}{% endblock %}
+{% endblock %}

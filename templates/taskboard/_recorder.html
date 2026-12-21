@@ -1,0 +1,13 @@
+{# Voice recorder: fills the sibling file input named voice_note. Needs HTTPS or localhost; otherwise upload an audio file instead. #}
+<div class="voice-rec" data-voice-recorder>
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <button type="button" class="btn btn-outline-danger btn-sm" data-rec-start><i class="bi bi-mic-fill"></i> Record voice note</button>
+    <span class="badge bg-danger d-none" data-rec-live><i class="bi bi-record-circle"></i> <span data-rec-state>Recording</span> <span data-rec-timer>0:00</span></span>
+    <button type="button" class="btn btn-outline-secondary btn-sm d-none" data-rec-pause><i class="bi bi-pause-circle"></i> <span data-rec-pause-label>Pause</span></button>
+    <button type="button" class="btn btn-danger btn-sm d-none" data-rec-stop><i class="bi bi-stop-circle"></i> Stop &amp; save</button>
+    <button type="button" class="btn btn-link btn-sm text-danger d-none" data-rec-discard>Discard</button>
+    <audio controls class="d-none" data-rec-preview style="height:34px"></audio>
+  </div>
+  <div class="small text-muted mt-1" data-rec-hint>Tap Pause to stop for a moment and Resume to carry on in the same voice note. Recording works on HTTPS pages (or localhost); or choose an audio file below.</div>
+  <div class="mt-2">{{ field }}</div>
+</div>

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>{{ plan.plan_code }} <small class="fs-6">{{ plan.status|badge:plan.get_status_display }}</small></h1>
+  <p class="text-muted"><a href="{% url 'admissions:detail' adm.pk %}">{{ adm.student.student_id }} {{ adm.student.full_name }}</a> · {{ adm.course_name }} · BDE {{ adm.bde }}</p></div>
+  <div class="actions">{% if can_edit %}<a class="btn btn-outline-primary" href="{% url 'emi:plan_edit' plan.pk %}"><i class="bi bi-sliders"></i> Edit dates / amounts</a>{% endif %}</div></div>
+<div class="row g-3 mb-3">
+  <div class="col-md-3"><div class="card stat-card"><div class="label">Total course fee</div><div class="value">{{ plan.total_fee|inr }}</div></div></div>
+  <div class="col-md-3"><div class="card stat-card"><div class="label">Initial payment</div><div class="value">{{ plan.initial_payment|inr }}</div></div></div>
+  <div class="col-md-3"><div class="card stat-card tone-success"><div class="label">EMI paid (verified)</div><div class="value">{{ paid|inr }}</div></div></div>
+  <div class="col-md-3"><div class="card stat-card tone-danger"><div class="label">EMI outstanding</div><div class="value">{{ outstanding|inr }}</div></div></div>
+</div>
+<div class="card"><div class="card-head"><h2>Installments</h2><small class="text-muted">{{ plan.installments_count }} × {{ plan.frequency|lower }} · {{ plan.first_due_date|date:"d M Y" }} → {{ plan.final_due_date|date:"d M Y" }}{% if plan.rounding_adjustment %} · rounding Rs. {{ plan.rounding_adjustment }} added to the last installment{% endif %}</small></div>
+  <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>#</th><th>Due date</th><th class="text-end">Amount due</th><th class="text-end">Paid (verified)</th><th class="text-end">Outstanding</th><th>Status</th><th></th></tr></thead><tbody>
+  {% for i in installments %}<tr><td>{{ i.number }}</td><td>{{ i.due_date|date:"d M Y" }}</td><td class="text-end">{{ i.amount_due|inr }}</td><td class="text-end">{{ i.amount_paid|inr }}</td><td class="text-end">{{ i.outstanding|inr }}</td><td>{{ i.status|badge:i.get_status_display }}</td><td><a href="{% url 'emi:installment_detail' i.pk %}">Open</a></td></tr>{% endfor %}</tbody></table></div></div>
+<p class="field-help mt-2">Created by {{ plan.created_by|default:"system" }}, approved by {{ plan.approved_by|default:"-" }}. Initial payment + installments = final course fee (checked on creation and on every edit).</p>
+{% endblock %}

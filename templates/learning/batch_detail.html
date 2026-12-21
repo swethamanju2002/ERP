@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>{{ batch.name }}</h1><p class="text-muted">{{ batch.course.name }}{% if batch.trainer %} · Trainer {{ batch.trainer }}{% endif %}{% if batch.timing %} · {{ batch.timing }}{% endif %}</p></div>
+  <div class="actions"><a class="btn btn-primary" href="{% url 'learning:batch_attendance' batch.pk %}"><i class="bi bi-check2-square"></i> Take attendance</a>{% if can_edit %}<a class="btn btn-outline-secondary" href="{% url 'learning:batch_edit' batch.pk %}">Edit batch</a>{% endif %}</div></div>
+<div class="row g-3">
+  <div class="col-xl-6" data-aos="fade-up"><div class="card table-card"><div class="card-head"><h2>Students ({{ members|length }})</h2></div>
+    <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Student</th><th>Attendance</th><th>Login</th><th></th></tr></thead><tbody>
+    {% for m in members %}<tr><td>{{ m.student.full_name }}<div class="small text-muted">{{ m.student.student_id }}</div></td>
+      <td>{% if m.stats.percent is not None %}{{ m.stats.percent }}%{% else %}-{% endif %}</td>
+      <td>{% if m.student.user %}<span class="badge bg-success">{{ m.student.user.username }}</span>{% if not m.student.user.is_active %} <span class="badge bg-warning text-dark">awaiting approval</span>{% endif %}{% elif can_make_login %}<a href="{% url 'accounts:user_create' %}?student={{ m.student.pk }}">Create login</a>{% else %}<span class="text-muted small">none</span>{% endif %}</td>
+      <td>{% if can_edit %}<form method="post" action="{% url 'learning:batch_remove_student' batch.pk m.student.pk %}" data-confirm="Remove from batch?">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Remove</button></form>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="4" class="text-center text-muted py-4">No students yet.</td></tr>{% endfor %}</tbody></table></div>
+    {% if add_form %}<form method="post" action="{% url 'learning:batch_add_student' batch.pk %}" class="p-3 d-flex gap-2 align-items-end">{% csrf_token %}<div class="flex-grow-1">{{ add_form.student }}</div><button class="btn btn-primary" type="submit">Add</button></form>{% endif %}
+  </div></div>
+  <div class="col-xl-6" data-aos="fade-up"><div class="card table-card"><div class="card-head"><h2>Syllabus coverage</h2><span class="text-muted small">{{ syl.done }}/{{ syl.total }} · {{ syl.percent }}%</span></div>
+    <div class="table-responsive"><table class="table align-middle mb-0"><tbody>
+    {% for r in syl.rows %}<tr><td>{{ forloop.counter }}. {{ r.topic.title }}{% if r.covered_on %}<div class="small text-muted">covered {{ r.covered_on|date:"d M" }}</div>{% endif %}</td>
+      <td style="width:210px"><form method="post" action="{% url 'learning:topic_progress' batch.pk r.topic.pk %}" class="d-flex gap-1">{% csrf_token %}
+        <select class="form-select form-select-sm" name="status">{% for code, label in statuses %}<option value="{{ code }}" {% if code == r.status %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button class="btn btn-sm btn-outline-primary" type="submit">Set</button></form></td></tr>
+    {% empty %}<tr><td class="text-center text-muted py-4">No syllabus topics for this course. <a href="{% url 'learning:syllabus_course' batch.course_id %}">Add topics</a>.</td></tr>{% endfor %}
+    </tbody></table></div></div></div>
+</div>
+<div class="row g-3 mt-1">
+  <div class="col-lg-5" data-aos="fade-up"><div class="card form-card"><div class="card-head"><h2>Add class note</h2></div><div class="card-body-e2e">
+    <form method="post" action="{% url 'learning:batch_classlog' batch.pk %}">{% csrf_token %}
+      <div class="row g-2"><div class="col-md-4">{{ log_form.date }}</div><div class="col-md-8">{{ log_form.title }}</div><div class="col-12">{{ log_form.summary }}</div><div class="col-12">{{ log_form.homework }}</div></div>
+      <button class="btn btn-primary btn-sm mt-2" type="submit">Save note</button><div class="form-text">Students see what was taught and the homework in their portal.</div></form></div></div></div>
+  <div class="col-lg-7" data-aos="fade-up"><div class="card table-card"><div class="card-head"><h2>Recent class notes</h2></div>
+    <ul class="list-group list-group-flush">{% for g in class_logs %}<li class="list-group-item"><b>{{ g.title }}</b> <span class="text-muted small">{{ g.date|date:"d M Y" }}</span>{% if g.summary %}<div class="small">{{ g.summary }}</div>{% endif %}{% if g.homework %}<div class="small text-primary"><i class="bi bi-pencil"></i> Homework: {{ g.homework }}</div>{% endif %}</li>{% empty %}<li class="list-group-item text-muted">No notes yet.</li>{% endfor %}</ul></div></div>
+</div>
+{% endblock %}

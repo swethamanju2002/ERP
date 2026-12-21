@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>Marketing reports</h1><p class="text-muted">{{ report_title }}</p></div>
+  <div class="actions"><a class="btn btn-outline-secondary" href="?type={{ kind }}&date={{ ref|date:'Y-m-d' }}&export=xlsx"><i class="bi bi-file-earmark-excel"></i> Excel</a><a class="btn btn-outline-secondary" href="?type={{ kind }}&date={{ ref|date:'Y-m-d' }}&export=pdf"><i class="bi bi-file-earmark-pdf"></i> PDF</a></div></div>
+<form method="get" class="card filter-bar"><div class="row g-2 align-items-end">
+  <div class="col-6 col-md-3"><label class="form-label mb-1 small text-muted">Report</label><select class="form-select" name="type"><option value="daily" {% if kind == 'daily' %}selected{% endif %}>Daily</option><option value="weekly" {% if kind == 'weekly' %}selected{% endif %}>Weekly</option><option value="monthly" {% if kind == 'monthly' %}selected{% endif %}>Monthly</option></select></div>
+  <div class="col-6 col-md-3"><label class="form-label mb-1 small text-muted">Date (any day of the week / month)</label><input class="form-control" type="date" name="date" value="{{ ref|date:'Y-m-d' }}"></div>
+  <div class="col-auto"><button class="btn btn-primary" type="submit" data-no-loading>Show</button></div></div></form>
+{% for sec in sections %}
+<div class="card table-card mb-3" data-aos="fade-up"><div class="card-head"><h2>{{ sec.title }}</h2></div>
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr>{% for h in sec.headers %}<th>{{ h }}</th>{% endfor %}</tr></thead><tbody>
+  {% for row in sec.rows %}<tr>{% for v in row %}<td>{{ v }}</td>{% endfor %}</tr>{% empty %}<tr><td colspan="{{ sec.headers|length }}" class="text-center text-muted py-3">No data for this period.</td></tr>{% endfor %}</tbody></table></div>
+  {% if sec.note %}<div class="small text-muted p-3 border-top"><i class="bi bi-info-circle"></i> {{ sec.note }}</div>{% endif %}</div>
+{% endfor %}
+{% endblock %}

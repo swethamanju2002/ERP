@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load erp %}
+{% block content %}
+<div class="page-head"><div><h1>{{ result.title }}</h1><p class="text-muted">{{ result.subtitle }}</p></div>
+  <div class="actions"><a class="btn btn-outline-secondary" href="?{{ qs }}{% if qs %}&{% endif %}format=pdf"><i class="bi bi-file-earmark-pdf"></i> PDF</a><a class="btn btn-outline-secondary" href="?{{ qs }}{% if qs %}&{% endif %}format=xlsx"><i class="bi bi-file-earmark-excel"></i> Excel</a><a class="btn btn-outline-secondary" href="?{{ qs }}{% if qs %}&{% endif %}format=csv"><i class="bi bi-filetype-csv"></i> CSV</a></div></div>
+<form method="get" class="card filter-bar"><div class="row g-2 align-items-end">
+  {% for f in form %}{% if not f.is_hidden %}<div class="col-6 col-md-3"><label class="small text-muted mb-1">{{ f.label }}</label>{{ f }}</div>{% endif %}{% endfor %}
+  <div class="col-auto d-flex gap-2"><button class="btn btn-primary" type="submit" data-no-loading>Run report</button><a class="btn btn-outline-secondary" href="?">Defaults</a></div></div></form>
+<div class="card" data-aos="fade-up">
+  {% if rows %}<div class="table-responsive"><table class="table align-middle"><thead><tr>{% for h in result.headers %}<th>{{ h }}</th>{% endfor %}</tr></thead><tbody>
+    {% for r in rows %}<tr>{% for c in r %}<td class="{% if forloop.counter0 in money %}text-end{% endif %}">{% if forloop.counter0 in money %}{{ c|inr }}{% else %}{{ c|default_if_none:"" }}{% endif %}</td>{% endfor %}</tr>{% endfor %}
+    {% if result.totals %}<tr class="table-light fw-bold">{% for c in result.totals %}<td class="{% if forloop.counter0 in money %}text-end{% endif %}">{% if forloop.counter0 in money and c != "" %}{{ c|inr }}{% else %}{{ c }}{% endif %}</td>{% endfor %}</tr>{% endif %}
+  </tbody></table></div>
+  {% if truncated %}<div class="px-3 py-2 border-top small text-muted">Showing the first 500 rows. Download the Excel/CSV file for the complete data.</div>{% endif %}
+  {% else %}<div class="empty-state"><i class="bi bi-inbox"></i>No records for the selected filters.</div>{% endif %}
+</div>
+{% for n in result.notes %}<p class="field-help mt-2 mb-0"><i class="bi bi-info-circle"></i> {{ n }}</p>{% endfor %}
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load static %}
+{% block head %}<style>
+  .ck-editor__editable_inline{min-height:180px}
+  .ck.ck-editor{max-width:100%}
+</style>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ title }}</h1>{% if help_text %}<p class="text-muted">{{ help_text }}</p>{% endif %}</div></div>
+<div class="card form-card" data-aos="fade-up"><div class="card-body-e2e">
+<form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div class="danger-banner mb-3">{% for e in form.non_field_errors %}<div><i class="bi bi-x-octagon"></i> {{ e }}</div>{% endfor %}</div>{% endif %}
+  <div class="row g-3">
+    <div class="col-md-8">{% include "partials/_field.html" with field=form.title %}</div>
+    <div class="col-md-4">{% include "partials/_field.html" with field=form.assigned_to %}</div>
+    <div class="col-12">{% include "partials/_field.html" with field=form.description %}</div>
+    <div class="col-md-4">{% include "partials/_field.html" with field=form.priority %}</div>
+    <div class="col-6 col-md-4">{% include "partials/_field.html" with field=form.due_date %}</div>
+    <div class="col-6 col-md-4">{% include "partials/_field.html" with field=form.due_time %}</div>
+    {% if form.start_date %}<div class="col-md-4">{% include "partials/_field.html" with field=form.start_date %}</div>
+    <div class="col-md-8">{% include "partials/_field.html" with field=form.campaign %}</div>
+    <div class="col-12">{% include "partials/_field.html" with field=form.reference_links %}</div>{% endif %}
+    {% if form.voice_note %}<div class="col-12"><div class="attach-box"><h3 class="mb-2"><i class="bi bi-paperclip"></i> Voice note, images and documents <span class="text-muted fw-normal small">(optional)</span></h3>
+      <div class="row g-3"><div class="col-md-6"><label class="form-label small">{{ form.voice_note.label }}</label>{% include "taskboard/_recorder.html" with field=form.voice_note %}{% for e in form.voice_note.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+      <div class="col-md-6"><label class="form-label small">{{ form.attachments.label }}</label>{{ form.attachments }}<div class="form-text">Images up to 5 MB; PDF, Word, Excel, PowerPoint, TXT, CSV up to 10 MB each.</div>{% for e in form.attachments.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div></div></div></div>{% endif %}
+  </div>
+  <div class="d-flex gap-2 mt-4"><button class="btn btn-primary" type="submit">{% if is_edit %}Save changes{% else %}Allocate task{% endif %}</button><a class="btn btn-outline-secondary" href="{% if form.start_date %}/marketing/tasks/{% elif is_edit %}/tasks/{{ form.instance.pk }}/{% else %}/tasks/team/{% endif %}">Cancel</a></div>
+</form></div></div>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/ckeditor5/ckeditor.js' %}"></script>
+<script>
+document.querySelectorAll("textarea.js-ckeditor").forEach(function (el) {
+  ClassicEditor.create(el, {
+    toolbar: ["heading", "|", "bold", "italic", "link", "|", "bulletedList", "numberedList", "blockQuote", "insertTable", "|", "undo", "redo"],
+    link: {addTargetToExternalLinks: true}
+  }).then(function (editor) {
+    var form = el.closest("form");
+    if (form) form.addEventListener("submit", function () { editor.updateSourceElement(); });
+  }).catch(function (err) { console.error(err); });  // on failure the plain textarea stays usable
+});
+</script>
+{% endblock %}

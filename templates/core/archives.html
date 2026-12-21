@@ -1,0 +1,9 @@
+{% extends "partials/table_page.html" %}
+{% block pre_table %}
+{% if can_generate %}
+<form method="post" action="{% url 'core:archive_generate' %}" class="card filter-bar" data-confirm="Generate (or re-generate as a new version) and email this month's records to the admin email?">{% csrf_token %}
+  <div class="row g-2 align-items-end"><div class="col-md-3"><label class="small text-muted mb-1">Month</label>{{ gen_form.month }}</div>
+  <div class="col-auto"><button class="btn btn-primary" type="submit"><i class="bi bi-envelope-arrow-up"></i> Generate &amp; email now</button></div>
+  <div class="col text-muted small">Older versions are kept. The same files are emailed automatically on the 1st of every month.</div></div>
+</form>{% endif %}
+{% endblock %}
